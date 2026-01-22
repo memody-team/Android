@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_recommend"
+    app:startDestination="@id/momentFragment">
+
+    <!-- 1) Moment -->
+    <fragment
+        android:id="@+id/momentFragment"
+        android:name="com.example.memody.recommend.ui.MomentFragment"
+        android:label="Moment">
+
+        <action
+            android:id="@+id/action_momentFragment_to_moodFragment"
+            app:destination="@id/moodFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
+    </fragment>
+
+    <!-- 2) Mood -->
+    <fragment
+        android:id="@+id/moodFragment"
+        android:name="com.example.memody.recommend.ui.MoodFragment"
+        android:label="Mood">
+
+        <action
+            android:id="@+id/action_moodFragment_to_artistFragment"
+            app:destination="@id/artistFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
+    </fragment>
+
+    <!-- 3) Artist -->
+    <fragment
+        android:id="@+id/artistFragment"
+        android:name="com.example.memody.recommend.ui.ArtistFragment"
+        android:label="Artist">
+
+        <action
+            android:id="@+id/action_artistFragment_to_genreFragment"
+            app:destination="@id/genreFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
+    </fragment>
+
+    <!-- 4) Genre -->
+    <fragment
+        android:id="@+id/genreFragment"
+        android:name="com.example.memody.recommend.ui.GenreFragment"
+        android:label="Genre">
+
+        <action
+            android:id="@+id/action_genreFragment_to_resultFragment"
+            app:destination="@id/resultFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
+    </fragment>
+
+    <!-- 5) Result -->
+    <fragment
+        android:id="@+id/resultFragment"
+        android:name="com.example.memody.recommend.ui.ResultFragment"
+        android:label="Result" />
+
+</navigation>

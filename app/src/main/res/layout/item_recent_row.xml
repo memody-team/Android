@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
+
+    <ImageView
+        android:id="@+id/imgCover"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        android:src="@drawable/dummy_cover_1"
+        android:scaleType="centerCrop"
+        android:background="@drawable/bg_genre_image_round"
+        android:clipToOutline="true"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"/>
+
+    <TextView
+        android:id="@+id/tvSong"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="with the IE (way up)"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:textSize="14sp"
+        android:layout_marginStart="12dp"
+        app:layout_constraintStart_toEndOf="@id/imgCover"
+        app:layout_constraintTop_toTopOf="@id/imgCover"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+    <TextView
+        android:id="@+id/tvArtist"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="제니"
+        android:textColor="#BDBDBD"
+        android:textSize="12sp"
+        android:layout_marginTop="4dp"
+        app:layout_constraintStart_toStartOf="@id/tvSong"
+        app:layout_constraintTop_toBottomOf="@id/tvSong"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+    <!-- 태그(마포구 같은) -->
+    <TextView
+        android:id="@+id/tvTag"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="마포구"
+        android:textSize="11sp"
+        android:textColor="#FFFFFF"
+        android:background="#2C2E3A"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="4dp"
+        android:layout_marginTop="6dp"
+        app:layout_constraintStart_toStartOf="@id/tvSong"
+        app:layout_constraintTop_toBottomOf="@id/tvArtist"/>
+</androidx.constraintlayout.widget.ConstraintLayout>

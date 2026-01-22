@@ -1,0 +1,27 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 비활성화 -->
+    <item android:state_enabled="false">
+        <shape>
+            <solid android:color="#2C2E3A"/>
+            <corners android:radius="14dp"/>
+        </shape>
+    </item>
+
+    <!-- 눌림 -->
+    <item android:state_pressed="true">
+        <shape>
+            <solid android:color="#FF2F67"/>
+            <corners android:radius="14dp"/>
+        </shape>
+    </item>
+
+    <!-- 기본(활성화) -->
+    <item>
+        <shape>
+            <solid android:color="#FF4D7D"/>
+            <corners android:radius="14dp"/>
+        </shape>
+    </item>
+
+</selector>

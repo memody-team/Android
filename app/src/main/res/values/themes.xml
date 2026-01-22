@@ -1,9 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.MeMody" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+
+    <!-- 앱 기본 테마 (MaterialComponents 유지) -->
+    <style name="Theme.Memody" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#15161B</item>
+        <item name="colorPrimaryVariant">#15161B</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+
+        <item name="colorSecondary">#2A2C38</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+
+        <item name="android:statusBarColor">#15161B</item>
     </style>
 
-    <style name="Theme.MeMody" parent="Base.Theme.MeMody" />
+    <!-- ✅ 바텀시트: 피그마처럼 (투명+우리 배경 사용) -->
+    <style name="AppBottomSheetDialogTheme" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/AppBottomSheetStyle</item>
+    </style>
+
+    <style name="AppBottomSheetStyle" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+    </style>
+
 </resources>

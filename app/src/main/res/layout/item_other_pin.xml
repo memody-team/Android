@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#2A2C38"
+    android:padding="12dp">
+
+    <!-- 앨범 커버 -->
+    <ImageView
+        android:id="@+id/imgCover"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/dummy_cover_1"
+        android:background="@drawable/bg_album_round"
+        android:clipToOutline="true"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"/>
+
+    <!-- 곡 제목 -->
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:text="with the IE (way up)"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:textSize="14sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        app:layout_constraintStart_toEndOf="@id/imgCover"
+        app:layout_constraintTop_toTopOf="@id/imgCover"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+    <!-- 아티스트 -->
+    <TextView
+        android:id="@+id/tvArtist"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="2dp"
+        android:text="제니"
+        android:textColor="#BDBDBD"
+        android:textSize="12sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        app:layout_constraintStart_toStartOf="@id/tvTitle"
+        app:layout_constraintTop_toBottomOf="@id/tvTitle"
+        app:layout_constraintEnd_toEndOf="parent"/>
+    <!-- 유저 -->
+    <TextView
+        android:id="@+id/tvOwner"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="6dp"
+        android:text="by 유저"
+        android:textColor="#8A8A8A"
+        android:textSize="12sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        app:layout_constraintStart_toStartOf="@id/tvTitle"
+        app:layout_constraintTop_toBottomOf="@id/tvArtist"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+    <!-- 메모 -->
+    <TextView
+        android:id="@+id/tvMemo"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="6dp"
+        android:text="메모"
+        android:textColor="#BDBDBD"
+        android:textSize="12sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        app:layout_constraintStart_toStartOf="@id/tvTitle"
+        app:layout_constraintTop_toBottomOf="@id/tvOwner"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+
+    <!-- 날짜/장소 -->
+    <TextView
+        android:id="@+id/tvMeta"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="2025.01.08 · 마포구 연남동"
+        android:textColor="#8A8A8A"
+        android:textSize="11sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        app:layout_constraintTop_toBottomOf="@id/tvMemo"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+    <!-- 하단 버튼 row -->
+    <LinearLayout
+        android:id="@+id/bottomRow"
+        android:layout_width="0dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        app:layout_constraintTop_toBottomOf="@id/tvMeta"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <!-- Spotify -->
+        <ImageButton
+            android:id="@+id/btnSpotify"
+            android:layout_width="44dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_small_pill"
+            android:src="@drawable/ic_sp"
+            android:scaleType="centerInside"
+            android:contentDescription="spotify"/>
+
+        <View
+            android:layout_width="10dp"
+            android:layout_height="match_parent"/>
+
+        <!-- Apple Music -->
+        <ImageButton
+            android:id="@+id/btnAppleMusic"
+            android:layout_width="44dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_small_pill"
+            android:src="@drawable/ic_am"
+            android:scaleType="centerInside"
+            android:contentDescription="apple music"/>
+
+        <View
+            android:layout_width="10dp"
+            android:layout_height="match_parent"/>
+
+        <!-- Like -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLike"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:text="9,999"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            app:cornerRadius="12dp"
+            app:backgroundTint="#3A3B46"
+            app:icon="@drawable/ic_smile"
+            app:iconTint="#BDBDBD"
+            app:iconPadding="6dp"/>
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
