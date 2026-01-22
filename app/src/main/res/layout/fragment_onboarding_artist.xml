@@ -6,9 +6,6 @@
     android:background="@color/bg_dark"
     android:fitsSystemWindows="true">
 
-    <!-- ===================== -->
-    <!-- Header (상단 네비) -->
-    <!-- ===================== -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/header"
         android:layout_width="0dp"

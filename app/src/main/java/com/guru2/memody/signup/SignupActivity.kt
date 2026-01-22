@@ -16,7 +16,6 @@ class SignupActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
 
-                // 바깥 NavHost
                 val outerHost =
                     supportFragmentManager.findFragmentById(R.id.signupNavHost) as NavHostFragment
                 val outerNav = outerHost.navController
@@ -24,7 +23,6 @@ class SignupActivity : AppCompatActivity() {
                 val currentOuter =
                     outerHost.childFragmentManager.primaryNavigationFragment
 
-                // 온보딩 중이면 → 안쪽 NavHost부터 pop
                 if (currentOuter is OnboardingFragment) {
                     val innerHost =
                         currentOuter.childFragmentManager

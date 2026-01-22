@@ -13,21 +13,17 @@ import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.guru2.memody.R
+import com.guru2.memody.model.LoginRequest
+import com.guru2.memody.model.SignupRequest
 import com.guru2.memody.network.RetrofitClient
+import com.guru2.memody.network.TokenStore
 import com.guru2.memody.signup.SignupActivity
 import kotlinx.coroutines.launch
 
-// ✅ 이 2개는 "실제 위치"에 맞게 import 필요
-import com.guru2.memody.model.LoginRequest
-import com.guru2.memody.model.SignupRequest
-
-// ✅ TokenStore 위치도 실제 위치에 맞게 import 필요
-import com.guru2.memody.network.TokenStore
-
 class LoginActivity : AppCompatActivity() {
 
-    // ✅ 1) api 선언 (빨간줄 해결 포인트)
-    private val api = RetrofitClient.create()
+    // ✅ create() ❌ / instance ✅
+    private val api = RetrofitClient.instance
 
     private lateinit var etEmail: EditText
     private lateinit var etPassword: EditText
@@ -53,23 +49,40 @@ class LoginActivity : AppCompatActivity() {
             startActivity(Intent(this, SignupActivity::class.java))
         }
 
-        // 로그인 버튼(현재는 더미 검증)
+        // ✅ 실사용: 버튼 클릭 시 로그인 호출 (권장)
         btnLogin.setOnClickListener {
             val email = etEmail.text.toString().trim()
             val pw = etPassword.text.toString()
 
-            if (email != "exists@test.com") {
-                showEmailErrorPopup()
-            } else if (pw != "1234") {
-                showPasswordErrorPopup()
-            } else {
-                // TODO 로그인 성공 처리
+            lifecycleScope.launch {
+                try {
+                    val resp = api.login(LoginRequest(email, pw))
+                    Log.e("API_TEST", "login code=${resp.code()} success=${resp.isSuccessful}")
+                    Log.e("API_TEST", "login body=${resp.body()}")
+                    Log.e("API_TEST", "login error=${resp.errorBody()?.string()}")
+
+                    if (resp.isSuccessful) {
+                        val token = resp.body().orEmpty()
+                        TokenStore(this@LoginActivity).saveToken(token)
+                        Log.e("API_TEST", "✅ JWT 저장 완료 token=$token")
+
+                        // TODO: MainActivity 이동
+                        // startActivity(Intent(this@LoginActivity, MainActivity::class.java))
+                        // finish()
+                    }
+
+                } catch (e: Exception) {
+                    Log.e("API_TEST", "💥 login exception", e)
+                }
             }
         }
 
-        // ===== API 연동 테스트 =====
-        Log.e("API_TEST", "LoginActivity onCreate 실행됨")
+        // ✅ 개발용 테스트(원하면): 화면 뜬 뒤에만 실행하고 싶으면 아래처럼 분리해서 버튼이나 디버그용으로만 돌려
+        // runApiDebugTest()
+    }
 
+    // ====== (선택) 개발용 디버그 테스트 ======
+    private fun runApiDebugTest() {
         val testEmail = "tester+20260122_02@test.com"
         val testPassword = "a12345678!"
 
@@ -94,32 +107,24 @@ class LoginActivity : AppCompatActivity() {
                 Log.e("API_TEST", "signup error=${signupResp.errorBody()?.string()}")
 
                 // 3) 로그인
-                val loginResp = api.login(
-                    LoginRequest(
-                        email = testEmail,
-                        password = testPassword
-                    )
-                )
+                val loginResp = api.login(LoginRequest(testEmail, testPassword))
                 Log.e("API_TEST", "login code=${loginResp.code()} success=${loginResp.isSuccessful}")
                 Log.e("API_TEST", "login body=${loginResp.body()}")
                 Log.e("API_TEST", "login error=${loginResp.errorBody()?.string()}")
 
-                // 4) JWT 저장 (토큰 타입에 따라 달라짐)
                 if (loginResp.isSuccessful) {
-                    val token = loginResp.body().orEmpty()   // JWT 문자열
+                    val token = loginResp.body().orEmpty()
                     TokenStore(this@LoginActivity).saveToken(token)
-                    Log.e("API_TEST", "JWT 저장 완료 token=$token")
-                } else {
-                    Log.e("API_TEST", "login failed error=${loginResp.errorBody()?.string()}")
+                    Log.e("API_TEST", "✅ JWT 저장 완료 token=$token")
                 }
 
-
             } catch (e: Exception) {
-                Log.e("API_TEST", "exception", e)
+                Log.e("API_TEST", "💥 exception", e)
             }
         }
     }
 
+    // ====== UI helpers ======
     private fun bindInputState(et: EditText) {
         fun updateSelected(hasFocus: Boolean) {
             et.isSelected = !hasFocus && et.text?.isNotEmpty() == true
@@ -166,25 +171,6 @@ class LoginActivity : AppCompatActivity() {
             emailEt.requestFocus()
             updateSelectedAndClear(true)
         }
-    }
-
-    private fun showEmailErrorPopup() {
-        LoginErrorDialog.newInstance(
-            title = "잘못된 이메일",
-            message =
-                "입력하신 이메일을 사용하는 계정을\n" +
-                        "찾을 수 없어요. 이메일을 확인하고\n" +
-                        "로그인을 다시 진행해주세요."
-        ).show(supportFragmentManager, "email_error")
-    }
-
-    private fun showPasswordErrorPopup() {
-        LoginErrorDialog.newInstance(
-            title = "비밀번호 오류",
-            message =
-                "입력하신 비밀번호가 정확하지 않아요.\n" +
-                        "다시 시도해주세요."
-        ).show(supportFragmentManager, "pw_error")
     }
 
     private fun bindPasswordToggle(passwordEt: EditText, toggleIv: ImageView) {

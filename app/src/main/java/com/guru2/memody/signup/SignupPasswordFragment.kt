@@ -90,7 +90,7 @@ class SignupPasswordFragment : Fragment(R.layout.fragment_signup_password) {
 
         btnNext.setOnClickListener {
             if (!btnNext.isEnabled) return@setOnClickListener
-            // TODO 온보딩 화면으로 이동 (네 nav_graph에 맞춰 destination id만 바꿔주면 됨)
+            // TODO 온보딩 화면으로 이동
             findNavController().navigate(R.id.action_password_to_onboarding)
         }
     }

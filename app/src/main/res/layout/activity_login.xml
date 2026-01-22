@@ -9,7 +9,6 @@
     android:background="#1B1C23"
     tools:context=".login.LoginActivity">
 
-    <!-- 피그마 기준 화면(360 x 800) 박스: 중앙 정렬 -->
     <LinearLayout
         android:id="@+id/figmaScreen"
         android:layout_width="360dp"

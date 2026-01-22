@@ -6,7 +6,6 @@
     android:orientation="vertical"
     android:background="@android:color/transparent">
 
-    <!-- 컨텐츠 박스(제목 + 본문) -->
     <LinearLayout
         android:id="@+id/contentBox"
         android:layout_width="match_parent"
@@ -18,8 +17,6 @@
         android:paddingStart="24dp"
         android:paddingEnd="24dp">
 
-
-    <!-- 제목 -->
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="match_parent"
@@ -33,7 +30,6 @@
             android:lineHeight="27sp"
             android:includeFontPadding="false" />
 
-        <!-- 메시지 -->
         <TextView
             android:id="@+id/tvMessage"
             android:layout_width="match_parent"
@@ -52,7 +48,6 @@
             android:breakStrategy="balanced" />
     </LinearLayout>
 
-    <!-- 버튼(컨텐츠 박스 밖에 있어야 디자인처럼 분리됨) -->
     <TextView
         android:id="@+id/btnRetry"
         android:layout_width="match_parent"

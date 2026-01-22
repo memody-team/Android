@@ -6,9 +6,6 @@
     android:background="@color/bg_dark"
     android:fitsSystemWindows="true">
 
-    <!-- ===================== -->
-    <!-- Header (닉네임 화면과 동일) -->
-    <!-- ===================== -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/header"
         android:layout_width="0dp"
@@ -46,9 +43,6 @@
             app:layout_constraintBottom_toBottomOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- ===================== -->
-    <!-- Title -->
-    <!-- ===================== -->
     <TextView
         android:id="@+id/tvTitle"
         android:layout_width="0dp"
@@ -67,9 +61,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- ===================== -->
-    <!-- Description -->
-    <!-- ===================== -->
     <TextView
         android:id="@+id/tvDesc"
         android:layout_width="0dp"
@@ -88,9 +79,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- ===================== -->
-    <!-- RecyclerView -->
-    <!-- ===================== -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv"
         android:layout_width="0dp"
@@ -105,9 +93,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />
 
-    <!-- ===================== -->
-    <!-- Bottom CTA -->
-    <!-- ===================== -->
     <TextView
         android:id="@+id/btnDone"
         android:layout_width="0dp"

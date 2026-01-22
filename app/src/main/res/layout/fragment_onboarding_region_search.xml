@@ -7,8 +7,6 @@
     android:background="#1B1C23"
     android:fitsSystemWindows="true">
 
-    <!-- 검색바 -->
-
     <ImageView
         android:id="@+id/ivBack"
         android:layout_width="24dp"
