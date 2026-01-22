@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="72dp"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_result_item"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp">
+
+    <!-- 앨범 커버 -->
+    <ImageView
+        android:id="@+id/imgCover"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/dummy_cover_1"
+        android:background="@drawable/bg_album_round"
+        android:clipToOutline="true"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"/>
+
+    <!-- 곡 제목 -->
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="KPop Demon"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:textSize="14sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:layout_marginStart="12dp"
+        app:layout_constraintStart_toEndOf="@id/imgCover"
+        app:layout_constraintTop_toTopOf="@id/imgCover"
+        app:layout_constraintEnd_toStartOf="@id/btnPlay"/>
+
+    <!-- 아티스트 -->
+    <TextView
+        android:id="@+id/tvArtist"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Hunters/Soundtrack"
+        android:textColor="#B9B9C3"
+        android:textSize="12sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:layout_marginStart="12dp"
+        app:layout_constraintStart_toEndOf="@id/imgCover"
+        app:layout_constraintTop_toBottomOf="@id/tvTitle"
+        app:layout_constraintEnd_toStartOf="@id/btnPlay"/>
+
+    <!-- 재생 버튼 -->
+    <ImageView
+        android:id="@+id/btnPlay"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="@drawable/bg_play_circle"
+        android:padding="8dp"
+        android:src="@drawable/ic_chevron_right"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"/>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
