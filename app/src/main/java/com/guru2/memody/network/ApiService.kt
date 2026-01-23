@@ -5,6 +5,7 @@ import com.guru2.memody.model.SignupRequest
 import com.guru2.memody.model.UserIdResponse
 import retrofit2.Response
 import retrofit2.http.*
+import com.guru2.memody.model.HomeDto
 
 interface ApiService {
 
@@ -55,4 +56,7 @@ interface ApiService {
         @Query("genre") genreCsv: String,
         @Query("userId") userId: Long
     ): Response<String>
+
+    @GET("/home")
+    suspend fun getHome(): Response<HomeDto>
 }
