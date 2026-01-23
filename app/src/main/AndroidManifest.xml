@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.guru2.memody">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 인터넷 권한 -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
 
     <application
         android:allowBackup="true"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MeMody">
+        android:theme="@style/Theme.Memody">
 
-        <!-- 앱 시작 화면: 로그인 -->
+        <meta-data
+            android:name="com.naver.maps.map.CLIENT_ID"
+            android:value="mzbeqjrsqu"/>
+
         <activity
-            android:name=".login.LoginActivity"
+            android:name=".ui.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -27,15 +27,16 @@
             </intent-filter>
         </activity>
 
-        <!-- 회원가입 화면 -->
         <activity
-            android:name=".signup.SignupActivity"
+            android:name=".ui.MusicSearchActivity"
             android:exported="false" />
 
-        <!-- 메인 화면 -->
         <activity
-            android:name=".MainActivity"
+            android:name=".JennieActivity"
             android:exported="false" />
+
+        <activity android:name=".ui.RecommendOnboardingActivity" />
+
 
     </application>
 
