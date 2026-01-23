@@ -64,7 +64,7 @@ class LoginActivity : AppCompatActivity() {
                         val token = resp.body().orEmpty()
 
                         if (token.isBlank()) {
-                            // 서버 응답 이상(토큰 비어있음) — 팝업 요구사항 없어서 조용히 종료
+                            // 서버 응답 이상(토큰 비어있음)
                             Log.e("API_TEST", "login token is blank")
                             return@launch
                         }

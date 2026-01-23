@@ -20,13 +20,16 @@ interface ApiService {
 
     // 이메일 중복 확인 (토큰 불필요)
     @Headers("No-Auth: true")
-    @GET("/auth/check")
+    @GET("/auth/checkemail")
     suspend fun checkEmail(@Query("email") email: String): Response<Boolean>
 
-    // 닉네임 중복 확인 (엔드포인트만 다름)
+    // 닉네임 중복 확인
     @Headers("No-Auth: true")
     @GET("/auth/checkname")
-    suspend fun checkNickname(@Query("nickname") nickname: String): Response<Boolean>
+    suspend fun checkNickname(
+        @Query("name") name: String
+    ): Response<Boolean>
+
 
     // 지역 검색
     @GET("/location/search")

@@ -1,6 +1,8 @@
 package com.guru2.memody.signup
 
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
@@ -37,15 +39,32 @@ class SignupEmailFragment : Fragment(R.layout.fragment_signup_email) {
             tvEmailHint.text = text
         }
 
+        fun hideHint() {
+            tvEmailHint.visibility = View.GONE
+            tvEmailHint.text = ""
+        }
+
         fun isValidEmail(email: String): Boolean {
             return android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
         }
 
         // 초기
-        tvEmailHint.visibility = View.GONE
+        hideHint()
         setNextEnabled(false)
 
         ivBack.setOnClickListener { requireActivity().finish() }
+
+        // 이메일이 바뀌면 "중복확인 다시"가 기본
+        etEmail.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                // 입력이 바뀌는 순간: 이전 중복확인 결과 무효
+                vm.email.value = ""      //기존 저장값 무효화
+                hideHint()
+                setNextEnabled(false)
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
 
         btnCheckDup.setOnClickListener {
             val email = etEmail.text?.toString().orEmpty().trim()
@@ -64,18 +83,21 @@ class SignupEmailFragment : Fragment(R.layout.fragment_signup_email) {
                         val canUse = res.body() == true
                         if (canUse) {
                             showHint("사용 가능한 이메일입니다")
-                            vm.email.value = email     // ✅ 저장
+                            vm.email.value = email     // 사용 가능일 때만 저장
                             setNextEnabled(true)
                         } else {
                             showHint("이미 사용 중인 이메일입니다")
+                            vm.email.value = ""
                             setNextEnabled(false)
                         }
                     } else {
                         showHint("중복확인 실패 (${res.code()})")
+                        vm.email.value = ""
                         setNextEnabled(false)
                     }
                 } catch (e: Exception) {
                     showHint("네트워크 오류가 발생했어요")
+                    vm.email.value = ""
                     setNextEnabled(false)
                 }
             }

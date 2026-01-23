@@ -9,6 +9,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import com.guru2.memody.R
@@ -20,6 +21,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nickname) {
+
+    private val vm: OnboardingViewModel by activityViewModels()
 
     private val bgDisabled = R.drawable.bg_next_disabled
     private val bgEnabled = R.drawable.bg_next_enabled
@@ -37,7 +40,7 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
 
         val nav = (parentFragment as NavHostFragment).navController
 
-        // 길이 제한(기존 코드 유지)
+        // 길이 제한
         et.filters = arrayOf(InputFilter.LengthFilter(8))
 
         fun setCtaEnabled(enabled: Boolean) {
@@ -94,7 +97,7 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
 
                 hideError()
 
-                //닉네임 중복 확인 API 호출
+                // 닉네임 중복 확인 API 호출
                 lastCheckJob = viewLifecycleOwner.lifecycleScope.launch {
                     delay(300)
 
@@ -102,7 +105,7 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
                         val res = RetrofitClient.instance.checkNickname(nickname)
 
                         if (res.isSuccessful) {
-                            val available = (res.body() == true)
+                            val available = (res.body() == true) // true=사용 가능
                             nicknameAvailable = available
 
                             if (available) {
@@ -133,17 +136,14 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
 
             val nickname = et.text?.toString().orEmpty().trim()
 
-            // 바깥 signupNavHost에 저장된 email/password 꺼내기
-            val outerHost = requireActivity()
-                .supportFragmentManager
-                .findFragmentById(R.id.signupNavHost) as NavHostFragment
+            // signup에서 저장한 값은 savedStateHandle이 아니라 ViewModel에서 꺼내야 함
+            val email = vm.email.value.orEmpty().trim()
+            val password = vm.password.value.orEmpty()
 
-            val entry = outerHost.navController.currentBackStackEntry
-            val email = entry?.savedStateHandle?.get<String>("signup_email").orEmpty()
-            val password = entry?.savedStateHandle?.get<String>("signup_password").orEmpty()
 
             if (email.isBlank() || password.isBlank()) {
-                showError("이메일/비밀번호 정보가 없어요. 다시 시도해주세요.")
+                setCtaEnabled(false)
+                hideError()
                 return@setOnClickListener
             }
 
