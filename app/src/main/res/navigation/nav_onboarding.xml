@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_onboarding"
+    app:startDestination="@id/onboardingNicknameFragment">
+
+    <fragment
+        android:id="@+id/onboardingNicknameFragment"
+        android:name="com.guru2.memody.onboarding.OnboardingNicknameFragment">
+        <action
+            android:id="@+id/action_nickname_to_region"
+            app:destination="@id/onboardingRegionFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/onboardingRegionFragment"
+        android:name="com.guru2.memody.onboarding.OnboardingRegionFragment">
+        <action
+            android:id="@+id/action_region_to_search"
+            app:destination="@id/onboardingRegionSearchFragment" />
+        <action
+            android:id="@+id/action_region_to_artist"
+            app:destination="@id/onboardingArtistFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/onboardingRegionSearchFragment"
+        android:name="com.guru2.memody.onboarding.OnboardingRegionSearchFragment" />
+
+    <fragment
+        android:id="@+id/onboardingArtistFragment"
+        android:name="com.guru2.memody.onboarding.OnboardingArtistFragment">
+        <action
+            android:id="@+id/action_artist_to_genre"
+            app:destination="@id/onboardingGenreFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/onboardingGenreFragment"
+        android:name="com.guru2.memody.onboarding.OnboardingGenreFragment">
+
+        <action
+            android:id="@+id/action_genre_to_done"
+            app:destination="@id/onboardingDoneFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/onboardingDoneFragment"
+        android:name="com.guru2.memody.onboarding.OnboardingDoneFragment" />
+
+</navigation>

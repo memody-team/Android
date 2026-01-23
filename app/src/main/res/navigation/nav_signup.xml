@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_signup"
+    app:startDestination="@id/signupEmailFragment">
+
+    <fragment
+        android:id="@+id/signupEmailFragment"
+        android:name="com.guru2.memody.signup.SignupEmailFragment">
+
+        <action
+            android:id="@+id/action_email_to_password"
+            app:destination="@id/signupPasswordFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/signupPasswordFragment"
+        android:name="com.guru2.memody.signup.SignupPasswordFragment">
+
+        <action
+            android:id="@+id/action_password_to_onboarding"
+            app:destination="@id/onboardingFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/onboardingFragment"
+        android:name="com.guru2.memody.onboarding.OnboardingFragment" />
+
+
+</navigation>

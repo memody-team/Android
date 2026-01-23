@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+        <!-- 입력중: 포커스 있을 때 -->
+        <item
+            android:state_focused="true"
+            android:drawable="@drawable/bg_input_typing"/>
+
+        <!-- 입력완료: 값 있고 포커스 없을 때 (selected로 구분) -->
+        <item
+            android:state_selected="true"
+            android:drawable="@drawable/bg_input_filled"/>
+
+        <!-- 입력전: 기본 -->
+        <item
+            android:drawable="@drawable/bg_input_default"/>
+
+</selector>
