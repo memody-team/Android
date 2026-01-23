@@ -68,4 +68,9 @@ dependencies {
     implementation("io.coil-kt:coil:2.6.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.naver.maps:map-sdk:3.18.0")
+
+    // Google Maps
+    implementation("com.google.android.gms:play-services-maps:18.2.0")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
 }
