@@ -6,11 +6,11 @@ plugins {
 
 
 android {
-    namespace = "com.example.memody"
+    namespace = "com.guru2.memody"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.memody"
+        applicationId = "com.guru2.memody"
         minSdk = 26
         targetSdk = 34
         versionCode = 1
@@ -67,4 +67,5 @@ dependencies {
 
     implementation("io.coil-kt:coil:2.6.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.naver.maps:map-sdk:3.18.0")
 }

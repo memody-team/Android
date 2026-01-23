@@ -17,6 +17,7 @@ import com.guru2.memody.model.LoginRequest
 import com.guru2.memody.network.RetrofitClient
 import com.guru2.memody.network.TokenStore
 import com.guru2.memody.signup.SignupActivity
+import com.guru2.memody.ui.HomeActivity
 import kotlinx.coroutines.launch
 
 class LoginActivity : AppCompatActivity() {
@@ -73,8 +74,8 @@ class LoginActivity : AppCompatActivity() {
                         Log.e("API_TEST", "JWT 저장 완료 token=$token")
 
                         // TODO: 성공 시 다음 화면 이동
-                        // startActivity(Intent(this@LoginActivity, MainActivity::class.java))
-                        // finish()
+                        startActivity(Intent(this@LoginActivity, HomeActivity::class.java))
+                        finish()
                         return@launch
                     }
 
