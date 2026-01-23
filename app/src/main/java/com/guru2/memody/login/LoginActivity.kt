@@ -51,12 +51,6 @@ class LoginActivity : AppCompatActivity() {
             val email = etEmail.text.toString().trim()
             val pw = etPassword.text.toString()
 
-            // (선택) 빈칸 방어
-            if (email.isEmpty() || pw.isEmpty()) {
-                showCommonFailPopup("입력 오류", "이메일과 비밀번호를 입력해주세요.")
-                return@setOnClickListener
-            }
-
             lifecycleScope.launch {
                 try {
                     val resp = api.login(LoginRequest(email, pw))
@@ -70,32 +64,31 @@ class LoginActivity : AppCompatActivity() {
                         val token = resp.body().orEmpty()
 
                         if (token.isBlank()) {
-                            showCommonFailPopup("로그인 실패", "토큰이 비어있어요. 서버 응답을 확인해주세요.")
+                            // 서버 응답 이상(토큰 비어있음) — 팝업 요구사항 없어서 조용히 종료
+                            Log.e("API_TEST", "login token is blank")
                             return@launch
                         }
 
                         TokenStore(this@LoginActivity).saveToken(token)
-                        Log.e("API_TEST", "✅ JWT 저장 완료 token=$token")
+                        Log.e("API_TEST", "JWT 저장 완료 token=$token")
 
-                        // TODO: 성공 시 MainActivity 이동
+                        // TODO: 성공 시 다음 화면 이동
                         // startActivity(Intent(this@LoginActivity, MainActivity::class.java))
                         // finish()
                         return@launch
                     }
 
-                    // 실패 분기
+
                     when (resp.code()) {
-                        404 -> showEmailErrorPopup()
-                        401, 400 -> showPasswordErrorPopup()
-                        else -> showCommonFailPopup(
-                            "로그인 실패",
-                            "잠시 후 다시 시도해주세요. (code=${resp.code()})"
-                        )
+                        404 -> showEmailErrorPopup()      // 이메일이 회원 DB에 없음
+                        401 -> showPasswordErrorPopup()   // 이메일은 존재하지만 비밀번호 틀림
+                        else -> showPasswordErrorPopup()  // 그 외도 비밀번호 오류 팝업으로 통일
                     }
 
                 } catch (e: Exception) {
                     Log.e("API_TEST", "login exception", e)
-                    showCommonFailPopup("네트워크 오류", "네트워크 상태를 확인하고 다시 시도해주세요.")
+                    // 요구사항대로 공용 팝업/공백 방어 제거 -> 네트워크 오류도 비밀번호 팝업으로 통일
+                    showPasswordErrorPopup()
                 }
             }
         }
@@ -120,12 +113,6 @@ class LoginActivity : AppCompatActivity() {
         ).show(supportFragmentManager, "pw_error")
     }
 
-    private fun showCommonFailPopup(title: String, message: String) {
-        LoginErrorDialog.newInstance(title = title, message = message)
-            .show(supportFragmentManager, "common_error")
-    }
-
-    // ===== UI helpers =====
     private fun bindInputState(et: EditText) {
         fun updateSelected(hasFocus: Boolean) {
             et.isSelected = !hasFocus && et.text?.isNotEmpty() == true
