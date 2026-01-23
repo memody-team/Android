@@ -68,6 +68,10 @@
             android:name=".MainActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".record.MusicPinActivity"
+            android:exported="false"/>
+
 
     </application>
 

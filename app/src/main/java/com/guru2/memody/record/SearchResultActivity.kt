@@ -1,5 +1,6 @@
 package com.guru2.memody.record
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -28,33 +29,40 @@ class SearchResultActivity : AppCompatActivity() {
         val query = intent.getStringExtra("SEARCH_QUERY") ?: ""
         etSearch.setText(query)
 
-        // DTO 리스트 받기
         val musicList = intent.getParcelableArrayListExtra<MusicListResponseDto>("SEARCH_RESULT") ?: emptyList()
 
-        // ★ [수정] DTO에서 썸네일 URL도 함께 추출 (it.thumbnailUrl 부분은 실제 DTO 변수명으로 바꾸세요!)
         val songList = musicList.map {
             Song(
                 title = it.name,
                 artist = it.artist,
-                imageUrl = it.thumbnailUrl // <-- 예: dto.albumArt, dto.image 등 실제 변수명 입력
+                imageUrl = it.thumbnailUrl
             )
         }
 
         rvSearchResults.layoutManager = LinearLayoutManager(this)
-        rvSearchResults.adapter = SearchAdapter(songList) // 여기서 만든 songList 사용
 
-        btnBack.setOnClickListener { finish() }
-        btnClear.setOnClickListener { etSearch.text.clear(); finish() }
+        rvSearchResults.adapter = SearchAdapter(songList) { selectedSong ->
+
+            val intent = Intent(this, MusicPinActivity::class.java)
+
+            intent.putExtra("SONG_TITLE", selectedSong.title)
+            intent.putExtra("SONG_ARTIST", selectedSong.artist)
+            intent.putExtra("SONG_IMAGE", selectedSong.imageUrl)
+
+            startActivity(intent)
+        }
     }
 
-    // ★ [수정] 썸네일 URL을 담을 변수(imageUrl) 추가
     data class Song(
         val title: String,
         val artist: String,
         val imageUrl: String?
     )
 
-    class SearchAdapter(private val songList: List<Song>) : RecyclerView.Adapter<SearchAdapter.SongViewHolder>() {
+    class SearchAdapter(
+        private val songList: List<Song>,
+        private val onItemClicked: (Song) -> Unit
+    ) : RecyclerView.Adapter<SearchAdapter.SongViewHolder>() {
 
         class SongViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val tvTitle: TextView = view.findViewById(R.id.tv_song_title)
@@ -75,9 +83,12 @@ class SearchResultActivity : AppCompatActivity() {
             Glide.with(holder.itemView.context)
                 .load(song.imageUrl)
                 .placeholder(R.drawable.ic_launcher_background)
-                .error(R.drawable.ic_launcher_background)
                 .centerCrop()
                 .into(holder.ivAlbumArt)
+
+           holder.itemView.setOnClickListener {
+                onItemClicked(song) // 클릭된 노래 정보를 밖으로 던져줌
+            }
         }
 
         override fun getItemCount() = songList.size
