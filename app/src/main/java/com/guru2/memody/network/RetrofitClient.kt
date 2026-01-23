@@ -1,5 +1,6 @@
 package com.guru2.memody.network
 
+import android.content.Context
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response as OkHttpResponse
@@ -12,16 +13,29 @@ object RetrofitClient {
     private const val BASE_URL =
         "https://nathalie-photospectroscopical-nonconnubially.ngrok-free.dev/"
 
+    private lateinit var appContext: Context
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .addInterceptor(object : Interceptor {
                 override fun intercept(chain: Interceptor.Chain): OkHttpResponse {
-                    val req = chain.request()
+                    var req = chain.request()
 
-                    // No-Auth면 그대로 보냄 (로그인/회원가입/체크)
+                    // No-Auth면 헤더만 지우고 토큰 없이 보냄
                     if (req.header("No-Auth") != null) {
                         val clean = req.newBuilder().removeHeader("No-Auth").build()
                         return chain.proceed(clean)
+                    }
+
+                    val token = TokenStore(appContext).getToken()
+                    if (!token.isNullOrBlank()) {
+                        req = req.newBuilder()
+                            .addHeader("Authorization", "Bearer $token")
+                            .build()
                     }
 
                     return chain.proceed(req)

@@ -2,17 +2,22 @@ package com.guru2.memody.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.guru2.memody.adapter.HomeMusicAdapter
-import com.guru2.memody.model.HomeMusicItem
 import com.guru2.memody.R
+import com.guru2.memody.adapter.HomeMusicAdapter
 import com.guru2.memody.adapter.TodayBannerAdapter
 import com.guru2.memody.databinding.FragmentHomeBinding
+import com.guru2.memody.model.HomeDto
+import com.guru2.memody.model.HomeMusicItem
+import com.guru2.memody.network.RetrofitClient
+import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment() {
 
@@ -30,9 +35,7 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // ============================
-        // 1) 오늘의 추천곡 = 배너
-        // ============================
+        // 오늘의 추천곡(배너)
         binding.rvToday.apply {
             layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.VERTICAL, false)
             adapter = TodayBannerAdapter(
@@ -43,49 +46,11 @@ class HomeFragment : Fragment() {
             isNestedScrollingEnabled = false
         }
 
-        // ============================
-        // 2) 더미 리스트
-        // ============================
-        val dummyList = listOf(
-            HomeMusicItem("KPop Demon", "Hunters/Soundtrack", R.drawable.dummy_cover_1),
-            HomeMusicItem("KPop Demon", "Hunters/Soundtrack", R.drawable.dummy_cover_2),
-            HomeMusicItem("KPop Demon", "Hunters/Soundtrack", R.drawable.dummy_cover_3),
-            HomeMusicItem("KPop Demon", "Hunters/Soundtrack", R.drawable.dummy_cover_1),
-        )
+        // 아래 3개 섹션은 일단 빈 리스트로 시작 (API 성공 후 채움)
+        setupHorizontal(binding.rvRecent, emptyList()) { /* click */ }
+        setupHorizontal(binding.rvAlbum, emptyList()) { /* click */ }
+        setupHorizontal(binding.rvArtist, emptyList()) { /* click */ }
 
-        // ============================
-        // 3) 섹션별 클릭 이동 다르게 설정
-        // ============================
-
-        // 최근 저장한 곡 -> 곡 상세
-        setupHorizontal(binding.rvRecent, dummyList) {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, TrackDetailFragment())
-                .addToBackStack(null)
-                .commit()
-        }
-
-        // 이런 앨범은 어때요 -> 앨범 상세
-        setupHorizontal(binding.rvAlbum, dummyList) {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, AlbumDetailFragment())
-                .addToBackStack(null)
-                .commit()
-        }
-
-        // 아티스트 추천 -> 곡 상세 or 아티스트 상세 (원하는대로)
-        setupHorizontal(binding.rvArtist, dummyList) {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, TrackDetailFragment())
-                .addToBackStack(null)
-                .commit()
-        }
-
-        // ============================
-        // 4) 꺽새(>) 클릭 이동
-        // ============================
-
-        // 최근 저장한 곡 전체보기
         binding.imgRecentChevron.setOnClickListener {
             parentFragmentManager.beginTransaction()
                 .replace(R.id.fragmentContainer, RecentListFragment())
@@ -93,7 +58,6 @@ class HomeFragment : Fragment() {
                 .commit()
         }
 
-        // 아티스트 전체보기(제니 곡 리스트)
         binding.imgArtistChevron.setOnClickListener {
             parentFragmentManager.beginTransaction()
                 .replace(R.id.fragmentContainer, ArtistDetailFragment())
@@ -101,18 +65,94 @@ class HomeFragment : Fragment() {
                 .commit()
         }
 
-        // 아티스트 섹션 전체 클릭도 이동 가능
         binding.sectionArtist.setOnClickListener {
             parentFragmentManager.beginTransaction()
                 .replace(R.id.fragmentContainer, ArtistDetailFragment())
                 .addToBackStack(null)
                 .commit()
         }
+
+        // 홈 API 호출
+        fetchHome()
     }
 
-    // ============================
-    // 공통 가로 리스트 세팅 함수
-    // ============================
+    private fun fetchHome() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val resp = RetrofitClient.instance.getHome()
+                Log.e("HOME", "code=${resp.code()} ok=${resp.isSuccessful}")
+                Log.e("HOME", "err=${resp.errorBody()?.string()}")
+
+                if (!resp.isSuccessful) return@launch
+
+                val home = resp.body() ?: return@launch
+                bindHome(home)
+
+            } catch (e: Exception) {
+                Log.e("HOME", "exception", e)
+            }
+        }
+    }
+
+    private fun bindHome(home: HomeDto) {
+        // 일단 로그로만 확인
+        Log.e("HOME", "todayRecommends size=${home.todayRecommends.size}")
+        Log.e("HOME", "artistName=${home.artistName}")
+
+        // 최근 저장한 곡(savedMusic)
+        val recentList: List<HomeMusicItem> = home.savedMusic.map {
+            HomeMusicItem(
+                musicId = it.musicId.toLong(),
+                title = it.title,
+                artist = it.artist,
+                thumbnailUrl = it.thumbnailUrl,
+                region = it.region
+            )
+        }
+
+        // 앨범 추천(albumRecommends)
+        val albumList: List<HomeMusicItem> = home.albumRecommends.map {
+            HomeMusicItem(
+                musicId = it.musicId.toLong(),
+                title = it.title,
+                artist = it.artist,
+                thumbnailUrl = it.thumbnailUrl
+            )
+        }
+
+        // 아티스트 추천(artistRecommends)
+        val artistList: List<HomeMusicItem> = home.artistRecommends.map {
+            HomeMusicItem(
+                musicId = it.musicId.toLong(),
+                title = it.title,
+                artist = it.artist,
+                thumbnailUrl = it.thumbnailUrl
+            )
+        }
+
+        // 클릭 이동은 기존대로 유지(나중에 musicId 넘겨서 상세 API 붙이면 됨)
+        setupHorizontal(binding.rvRecent, recentList) {
+            parentFragmentManager.beginTransaction()
+                .replace(R.id.fragmentContainer, TrackDetailFragment())
+                .addToBackStack(null)
+                .commit()
+        }
+
+        setupHorizontal(binding.rvAlbum, albumList) {
+            parentFragmentManager.beginTransaction()
+                .replace(R.id.fragmentContainer, AlbumDetailFragment())
+                .addToBackStack(null)
+                .commit()
+        }
+
+        setupHorizontal(binding.rvArtist, artistList) {
+            parentFragmentManager.beginTransaction()
+                .replace(R.id.fragmentContainer, TrackDetailFragment())
+                .addToBackStack(null)
+                .commit()
+        }
+    }
+
     private fun setupHorizontal(
         rv: RecyclerView,
         list: List<HomeMusicItem>,
@@ -130,4 +170,3 @@ class HomeFragment : Fragment() {
         _binding = null
     }
 }
-
