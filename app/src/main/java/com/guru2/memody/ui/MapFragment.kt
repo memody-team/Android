@@ -76,9 +76,9 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 //            PinWriteBottomSheetFragment.newInstance(
 //                myUid, myName, center.latitude, center.longitude
 //            ).show(parentFragmentManager, "PinWriteBottomSheet")
-            getCurrentLocation()
-            startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
-
+            getCurrentLocationAndThen {
+                startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
+            }
         }
 
         applyModeUI()
@@ -215,35 +215,24 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
         super.onDestroyView()
     }
 
-    private fun getCurrentLocation() {
-
-        // 권한 체크
-        if (
-            ActivityCompat.checkSelfPermission(
-                requireContext(),
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
-                1001
-            )
+    private fun getCurrentLocationAndThen(onDone: () -> Unit) {
+        if (!hasLocationPermission()) {
+            requestLocationPermission()
             return
         }
 
         fusedLocationClient.lastLocation
             .addOnSuccessListener { location ->
                 if (location != null) {
-                    val latitude = location.latitude
-                    val longitude = location.longitude
-
-                    Log.d("GPS", "위도: $latitude, 경도: $longitude")
-
-                } else {
-                    Log.d("GPS", "위치 못 가져옴")
+                    Log.d("GPS", "위도=${location.latitude}, 경도=${location.longitude}")
                 }
+                onDone()
+            }
+            .addOnFailureListener {
+                onDone()
             }
     }
+
 
 }
 

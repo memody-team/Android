@@ -6,6 +6,7 @@ import com.guru2.memody.model.UserIdResponse
 import retrofit2.Response
 import retrofit2.http.*
 import com.guru2.memody.model.HomeDto
+import com.guru2.memody.model.MusicListResponseDto
 
 interface ApiService {
 
@@ -59,4 +60,7 @@ interface ApiService {
 
     @GET("/home")
     suspend fun getHome(): Response<HomeDto>
+
+    @GET("/music/search")
+    suspend fun searchMusic(@Query("search") search : String) : Response<List<MusicListResponseDto>>
 }
