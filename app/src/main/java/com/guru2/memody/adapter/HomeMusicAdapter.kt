@@ -3,8 +3,10 @@ package com.guru2.memody.adapter
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import com.guru2.memody.model.HomeMusicItem
+import coil.load
+import com.guru2.memody.R
 import com.guru2.memody.databinding.ItemHomeMusicBinding
+import com.guru2.memody.model.HomeMusicItem
 
 class HomeMusicAdapter(
     private val items: List<HomeMusicItem>,
@@ -25,7 +27,13 @@ class HomeMusicAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = items[position]
 
-        holder.binding.imgAlbum.setImageResource(item.coverResId)
+        // URL 이미지 로딩 (Coil)
+        holder.binding.imgAlbum.load(item.thumbnailUrl) {
+            placeholder(R.drawable.dummy_cover_1)
+            error(R.drawable.dummy_cover_1)
+            crossfade(true)
+        }
+
         holder.binding.tvSongTitle.text = item.title
         holder.binding.tvArtist.text = item.artist
 
