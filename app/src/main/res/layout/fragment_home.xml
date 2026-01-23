@@ -61,23 +61,30 @@
             android:paddingTop="12dp"
             android:paddingBottom="120dp">
 
-            <!-- 오늘의 추천곡 -->
-            <TextView
-                android:id="@+id/tvTodayTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="오늘의 추천곡"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:textSize="18sp"
-                android:layout_marginBottom="10dp"/>
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvToday"
+            <!-- ✅ 오늘의 추천곡 섹션(제목+배너만 포함) -->
+            <LinearLayout
+                android:id="@+id/sectionToday"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:overScrollMode="never"
-                android:nestedScrollingEnabled="false"/>
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvTodayTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="오늘의 추천곡"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold"
+                    android:textSize="18sp"
+                    android:layout_marginBottom="10dp"/>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvToday"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:overScrollMode="never"
+                    android:nestedScrollingEnabled="false"/>
+            </LinearLayout>
 
             <!-- 최근 저장한 곡 -->
             <androidx.constraintlayout.widget.ConstraintLayout
