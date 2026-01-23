@@ -19,24 +19,16 @@ class LoginErrorDialog : DialogFragment() {
         val view = LayoutInflater.from(requireContext())
             .inflate(R.layout.dialog_login_error, null, false)
 
-        val tvTitle = view.findViewById<TextView>(R.id.tvTitle)
-        val tvMessage = view.findViewById<TextView>(R.id.tvMessage)
-        val btnRetry = view.findViewById<TextView>(R.id.btnRetry)
-
-        tvTitle.text = title
-
-        val cleanMessage = message
-            .replace("\r\n", "\n")
-            .replace("\r", "\n")
-            .trim()
-
-        tvMessage.text = cleanMessage
+        view.findViewById<TextView>(R.id.tvTitle).text = title
+        view.findViewById<TextView>(R.id.tvMessage).text = message
 
         val dialog = AlertDialog.Builder(requireContext(), R.style.DimDialog)
             .setView(view)
             .create()
 
-        btnRetry.setOnClickListener { dialog.dismiss() }
+        view.findViewById<TextView>(R.id.btnRetry).setOnClickListener {
+            dialog.dismiss()
+        }
 
         dialog.setCanceledOnTouchOutside(false)
         isCancelable = false
@@ -49,7 +41,6 @@ class LoginErrorDialog : DialogFragment() {
         dialog?.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             setLayout(dp(258), WindowManager.LayoutParams.WRAP_CONTENT)
-
             attributes = attributes.apply {
                 gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
                 y = dp(316)

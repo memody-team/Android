@@ -14,7 +14,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.guru2.memody.R
 import com.guru2.memody.model.LoginRequest
-import com.guru2.memody.model.SignupRequest
 import com.guru2.memody.network.RetrofitClient
 import com.guru2.memody.network.TokenStore
 import com.guru2.memody.signup.SignupActivity
@@ -22,7 +21,6 @@ import kotlinx.coroutines.launch
 
 class LoginActivity : AppCompatActivity() {
 
-    // ✅ create() ❌ / instance ✅
     private val api = RetrofitClient.instance
 
     private lateinit var etEmail: EditText
@@ -45,86 +43,89 @@ class LoginActivity : AppCompatActivity() {
         bindEmailFieldStateAndClear(etEmail, ivClearEmail)
         bindInputState(etPassword)
 
-        findViewById<View>(R.id.tvSignup).setOnClickListener {
+        findViewById<View>(R.id.tvSignup)?.setOnClickListener {
             startActivity(Intent(this, SignupActivity::class.java))
         }
 
-        // ✅ 실사용: 버튼 클릭 시 로그인 호출 (권장)
         btnLogin.setOnClickListener {
             val email = etEmail.text.toString().trim()
             val pw = etPassword.text.toString()
 
+            // (선택) 빈칸 방어
+            if (email.isEmpty() || pw.isEmpty()) {
+                showCommonFailPopup("입력 오류", "이메일과 비밀번호를 입력해주세요.")
+                return@setOnClickListener
+            }
+
             lifecycleScope.launch {
                 try {
                     val resp = api.login(LoginRequest(email, pw))
+
+                    // 디버깅 로그
                     Log.e("API_TEST", "login code=${resp.code()} success=${resp.isSuccessful}")
                     Log.e("API_TEST", "login body=${resp.body()}")
                     Log.e("API_TEST", "login error=${resp.errorBody()?.string()}")
 
                     if (resp.isSuccessful) {
                         val token = resp.body().orEmpty()
+
+                        if (token.isBlank()) {
+                            showCommonFailPopup("로그인 실패", "토큰이 비어있어요. 서버 응답을 확인해주세요.")
+                            return@launch
+                        }
+
                         TokenStore(this@LoginActivity).saveToken(token)
                         Log.e("API_TEST", "✅ JWT 저장 완료 token=$token")
 
-                        // TODO: MainActivity 이동
+                        // TODO: 성공 시 MainActivity 이동
                         // startActivity(Intent(this@LoginActivity, MainActivity::class.java))
                         // finish()
+                        return@launch
+                    }
+
+                    // 실패 분기
+                    when (resp.code()) {
+                        404 -> showEmailErrorPopup()
+                        401, 400 -> showPasswordErrorPopup()
+                        else -> showCommonFailPopup(
+                            "로그인 실패",
+                            "잠시 후 다시 시도해주세요. (code=${resp.code()})"
+                        )
                     }
 
                 } catch (e: Exception) {
-                    Log.e("API_TEST", "💥 login exception", e)
+                    Log.e("API_TEST", "login exception", e)
+                    showCommonFailPopup("네트워크 오류", "네트워크 상태를 확인하고 다시 시도해주세요.")
                 }
-            }
-        }
-
-        // ✅ 개발용 테스트(원하면): 화면 뜬 뒤에만 실행하고 싶으면 아래처럼 분리해서 버튼이나 디버그용으로만 돌려
-        // runApiDebugTest()
-    }
-
-    // ====== (선택) 개발용 디버그 테스트 ======
-    private fun runApiDebugTest() {
-        val testEmail = "tester+20260122_02@test.com"
-        val testPassword = "a12345678!"
-
-        lifecycleScope.launch {
-            try {
-                // 1) 이메일 중복 확인
-                val checkResp = api.checkEmail(testEmail)
-                Log.e("API_TEST", "check code=${checkResp.code()} success=${checkResp.isSuccessful}")
-                Log.e("API_TEST", "check body=${checkResp.body()}")
-                Log.e("API_TEST", "check error=${checkResp.errorBody()?.string()}")
-
-                // 2) 회원가입
-                val signupResp = api.signup(
-                    SignupRequest(
-                        email = testEmail,
-                        password = testPassword,
-                        name = "임제영"
-                    )
-                )
-                Log.e("API_TEST", "signup code=${signupResp.code()} success=${signupResp.isSuccessful}")
-                Log.e("API_TEST", "signup body=${signupResp.body()}")
-                Log.e("API_TEST", "signup error=${signupResp.errorBody()?.string()}")
-
-                // 3) 로그인
-                val loginResp = api.login(LoginRequest(testEmail, testPassword))
-                Log.e("API_TEST", "login code=${loginResp.code()} success=${loginResp.isSuccessful}")
-                Log.e("API_TEST", "login body=${loginResp.body()}")
-                Log.e("API_TEST", "login error=${loginResp.errorBody()?.string()}")
-
-                if (loginResp.isSuccessful) {
-                    val token = loginResp.body().orEmpty()
-                    TokenStore(this@LoginActivity).saveToken(token)
-                    Log.e("API_TEST", "✅ JWT 저장 완료 token=$token")
-                }
-
-            } catch (e: Exception) {
-                Log.e("API_TEST", "💥 exception", e)
             }
         }
     }
 
-    // ====== UI helpers ======
+    private fun showEmailErrorPopup() {
+        LoginErrorDialog.newInstance(
+            title = "잘못된 이메일",
+            message =
+                "입력하신 이메일을 사용하는 계정을\n" +
+                        "찾을 수 없어요. 이메일을 확인하고\n" +
+                        "로그인을 다시 진행해주세요."
+        ).show(supportFragmentManager, "email_error")
+    }
+
+    private fun showPasswordErrorPopup() {
+        LoginErrorDialog.newInstance(
+            title = "비밀번호 오류",
+            message =
+                "입력하신 비밀번호가 정확하지 않아요.\n" +
+                        "다시 시도해주세요."
+        ).show(supportFragmentManager, "pw_error")
+    }
+
+    private fun showCommonFailPopup(title: String, message: String) {
+        LoginErrorDialog.newInstance(title = title, message = message)
+            .show(supportFragmentManager, "common_error")
+    }
+
+    // ===== UI helpers =====
     private fun bindInputState(et: EditText) {
         fun updateSelected(hasFocus: Boolean) {
             et.isSelected = !hasFocus && et.text?.isNotEmpty() == true
