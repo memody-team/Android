@@ -5,10 +5,14 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.guru2.memody.R
+import com.guru2.memody.network.RetrofitClient
+import com.guru2.memody.util.SessionStore
+import kotlinx.coroutines.launch
 
 class OnboardingGenreFragment : Fragment(R.layout.fragment_onboarding_genre) {
 
@@ -37,25 +41,45 @@ class OnboardingGenreFragment : Fragment(R.layout.fragment_onboarding_genre) {
         ivBack.setOnClickListener { nav.popBackStack() }
 
         rv.layoutManager = GridLayoutManager(requireContext(), 3)
-        val h = resources.getDimensionPixelSize(R.dimen.grid_h) // 10dp
-        val v = resources.getDimensionPixelSize(R.dimen.grid_v) // 27dp
+        val h = resources.getDimensionPixelSize(R.dimen.grid_h)
+        val v = resources.getDimensionPixelSize(R.dimen.grid_v)
         rv.addItemDecoration(GridSpacingDecoration(3, h, v))
 
         adapter = ArtistGridAdapter { selectedCount ->
             setCtaEnabled(selectedCount >= 3)
         }
         rv.adapter = adapter
-
         adapter.submit(genreList)
 
         btnDone.setOnClickListener {
             if (!btnDone.isEnabled) return@setOnClickListener
 
-            nav.navigate(R.id.action_genre_to_done)
+            val userId = SessionStore.getUserId(requireContext()) ?: return@setOnClickListener
+            val genreCsv = adapter.getSelectedNamesCsv().trim()
+            if (genreCsv.isBlank()) return@setOnClickListener
+
+            setCtaEnabled(false)
+
+            lifecycleScope.launch {
+                try {
+                    val res = RetrofitClient.instance.patchGenre(
+                        genreCsv = genreCsv,
+                        userId = userId
+                    )
+
+                    if (res.isSuccessful) {
+                        // 온보딩 완료 화면으로 이동
+                        nav.navigate(R.id.action_genre_to_done)
+                    } else {
+                        setCtaEnabled(true)
+                    }
+                } catch (e: Exception) {
+                    setCtaEnabled(true)
+                }
+            }
         }
     }
 
-    // 명세 12개 고정
     private val genreList = listOf(
         ArtistItem("pop", "팝 (Pop)", imageRes = R.drawable.image4),
         ArtistItem("kpop", "K-Pop", imageRes = R.drawable.image5),

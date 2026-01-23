@@ -4,31 +4,52 @@ import com.guru2.memody.model.LoginRequest
 import com.guru2.memody.model.SignupRequest
 import com.guru2.memody.model.UserIdResponse
 import retrofit2.Response
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.Headers
-import retrofit2.http.POST
-import retrofit2.http.Query
+import retrofit2.http.*
 
 interface ApiService {
 
-    // POST /auth/login  (JWT 토큰 불필요)
+    // 로그인
     @Headers("No-Auth: true")
     @POST("/auth/login")
-    suspend fun login(
-        @Body request: LoginRequest
-    ): Response<String>
+    suspend fun login(@Body request: LoginRequest): Response<String>
 
-    // POST /auth/signup (JWT 토큰 불필요)
+    // 회원가입
     @Headers("No-Auth: true")
     @POST("/auth/signup")
-    suspend fun signup(
-        @Body request: SignupRequest
-    ): Response<UserIdResponse>
+    suspend fun signup(@Body request: SignupRequest): Response<UserIdResponse>
 
-    // GET /auth/check?email
+    // 이메일 중복 확인 (토큰 불필요)
+    @Headers("No-Auth: true")
     @GET("/auth/check")
-    suspend fun checkEmail(
-        @Query("email") email: String
-    ): Response<Boolean>
+    suspend fun checkEmail(@Query("email") email: String): Response<Boolean>
+
+    // 닉네임 중복 확인 (엔드포인트만 다름)
+    @Headers("No-Auth: true")
+    @GET("/auth/checkname")
+    suspend fun checkNickname(@Query("nickname") nickname: String): Response<Boolean>
+
+    // 지역 검색
+    @GET("/location/search")
+    suspend fun searchRegion(@Query("region") region: String?): Response<List<String>>
+
+    // 온보딩 지역 PATCH
+    @PATCH("/auth/region")
+    suspend fun patchRegion(
+        @Query("region") region: String,
+        @Query("userId") userId: Long
+    ): Response<String>
+
+    // 온보딩 아티스트 PATCH
+    @PATCH("/auth/artist")
+    suspend fun patchArtist(
+        @Query("artist") artistCsv: String,
+        @Query("userId") userId: Long
+    ): Response<String>
+
+    // 온보딩 장르 PATCH
+    @PATCH("/auth/genre")
+    suspend fun patchGenre(
+        @Query("genre") genreCsv: String,
+        @Query("userId") userId: Long
+    ): Response<String>
 }

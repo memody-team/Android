@@ -63,4 +63,7 @@ dependencies {
 
     // 이미지 URL 로딩(Spotify/서버 URL용)
     implementation("io.coil-kt:coil:2.6.0")
+
+    // 현재 위치 버튼
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }

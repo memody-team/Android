@@ -58,7 +58,7 @@ class ArtistGridAdapter(
                 !item.imageUrl.isNullOrBlank() -> {
                     iv.load(item.imageUrl) {
                         crossfade(true)
-                        placeholder(R.drawable.bg_tile_image_clip) // 너 drawable 이름 맞춰서
+                        placeholder(R.drawable.bg_tile_image_clip)
                         error(R.drawable.bg_tile_image_clip)
                     }
                 }

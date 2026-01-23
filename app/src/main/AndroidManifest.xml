@@ -3,6 +3,9 @@
     package="com.guru2.memody">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
 
     <application
         android:allowBackup="true"
@@ -14,7 +17,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MeMody">
 
-        <!-- 🔥 앱 시작 화면: 로그인 -->
+        <!-- 앱 시작 화면: 로그인 -->
         <activity
             android:name=".login.LoginActivity"
             android:exported="true">
@@ -24,7 +27,7 @@
             </intent-filter>
         </activity>
 
-        <!-- ✅ 회원가입 화면 (추가해야 함) -->
+        <!-- 회원가입 화면 -->
         <activity
             android:name=".signup.SignupActivity"
             android:exported="false" />

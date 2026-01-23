@@ -9,10 +9,14 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import com.guru2.memody.R
+import com.guru2.memody.onboarding.OnboardingViewModel
 
 class SignupPasswordFragment : Fragment(R.layout.fragment_signup_password) {
+
+    private val vm: OnboardingViewModel by activityViewModels()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -36,21 +40,17 @@ class SignupPasswordFragment : Fragment(R.layout.fragment_signup_password) {
             btnNext.setTextColor(requireContext().getColor(if (enabled) R.color.white else R.color.gray_30))
         }
 
-        // 초기 상태
         tvPwError.visibility = View.GONE
         pwConfirmGroup.visibility = View.GONE
         tvPwMatchError.visibility = View.GONE
         setNextEnabled(false)
 
-        // 뒤로가기: 이메일 화면으로
         ivBack.setOnClickListener { findNavController().popBackStack() }
 
-        // 비번 보기 토글
         bindPasswordToggle(etPassword, ivTogglePw)
         bindPasswordToggle(etPasswordConfirm, ivTogglePwConfirm)
 
         fun validatePassword(pw: String): Boolean {
-            // 8~13자 + 영문 + 숫자 + 특수문자 1개 이상
             val lengthOk = pw.length in 8..13
             val hasLetter = pw.any { it.isLetter() }
             val hasDigit = pw.any { it.isDigit() }
@@ -63,7 +63,6 @@ class SignupPasswordFragment : Fragment(R.layout.fragment_signup_password) {
             val pwOk = validatePassword(pw)
 
             if (!pwOk) {
-                // 조건 불일치
                 tvPwError.visibility = if (pw.isEmpty()) View.GONE else View.VISIBLE
                 pwConfirmGroup.visibility = View.GONE
                 tvPwMatchError.visibility = View.GONE
@@ -71,17 +70,13 @@ class SignupPasswordFragment : Fragment(R.layout.fragment_signup_password) {
                 return
             }
 
-            // 조건 일치 → 재확인 입력칸 등장
             tvPwError.visibility = View.GONE
             pwConfirmGroup.visibility = View.VISIBLE
 
             val confirm = etPasswordConfirm.text?.toString().orEmpty()
             val match = confirm.isNotEmpty() && confirm == pw
 
-            // 재확인 불일치 문구
             tvPwMatchError.visibility = if (confirm.isEmpty() || match) View.GONE else View.VISIBLE
-
-            // 일치하면 CTA 활성
             setNextEnabled(match)
         }
 
@@ -90,7 +85,10 @@ class SignupPasswordFragment : Fragment(R.layout.fragment_signup_password) {
 
         btnNext.setOnClickListener {
             if (!btnNext.isEnabled) return@setOnClickListener
-            // TODO 온보딩 화면으로 이동
+
+            // signup에 쓸 비번 저장 (SharedPreferences 절대 X)
+            vm.password.value = etPassword.text?.toString().orEmpty()
+
             findNavController().navigate(R.id.action_password_to_onboarding)
         }
     }
@@ -105,10 +103,7 @@ class SignupPasswordFragment : Fragment(R.layout.fragment_signup_password) {
             iv.setImageResource(if (visible) R.drawable.ic_eye else R.drawable.ic_eyeoff)
         }
         apply()
-        iv.setOnClickListener {
-            visible = !visible
-            apply()
-        }
+        iv.setOnClickListener { visible = !visible; apply() }
     }
 
     private fun simpleWatcher(onChanged: () -> Unit) = object : TextWatcher {

@@ -5,10 +5,14 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.guru2.memody.R
+import com.guru2.memody.network.RetrofitClient
+import com.guru2.memody.util.SessionStore
+import kotlinx.coroutines.launch
 
 class OnboardingArtistFragment : Fragment(R.layout.fragment_onboarding_artist) {
 
@@ -37,9 +41,8 @@ class OnboardingArtistFragment : Fragment(R.layout.fragment_onboarding_artist) {
         ivBack.setOnClickListener { nav.popBackStack() }
 
         rv.layoutManager = GridLayoutManager(requireContext(), 3)
-
-        val h = resources.getDimensionPixelSize(R.dimen.grid_h) // 10dp
-        val v = resources.getDimensionPixelSize(R.dimen.grid_v) // 27dp
+        val h = resources.getDimensionPixelSize(R.dimen.grid_h)
+        val v = resources.getDimensionPixelSize(R.dimen.grid_v)
         rv.addItemDecoration(GridSpacingDecoration(3, h, v))
 
         adapter = ArtistGridAdapter { selectedCount ->
@@ -47,19 +50,35 @@ class OnboardingArtistFragment : Fragment(R.layout.fragment_onboarding_artist) {
         }
         rv.adapter = adapter
 
-        // UI 먼저: 더미
+        // 여기 리스트는 “선택 UI용 고정 데이터”라 기획 데이터
         adapter.submit(artists)
 
         btnNext.setOnClickListener {
             if (!btnNext.isEnabled) return@setOnClickListener
 
-            // 선택값 저장
-            nav.currentBackStackEntry?.savedStateHandle?.set(
-                "selected_artists",
-                adapter.getSelectedIds()
-            )
+            val userId = SessionStore.getUserId(requireContext()) ?: return@setOnClickListener
 
-            nav.navigate(R.id.action_artist_to_genre)
+            val artistCsv = adapter.getSelectedNamesCsv().trim()
+            if (artistCsv.isBlank()) return@setOnClickListener
+
+            setCtaEnabled(false)
+
+            lifecycleScope.launch {
+                try {
+                    val res = RetrofitClient.instance.patchArtist(
+                        artistCsv = artistCsv,
+                        userId = userId
+                    )
+
+                    if (res.isSuccessful) {
+                        nav.navigate(R.id.action_artist_to_genre)
+                    } else {
+                        setCtaEnabled(true)
+                    }
+                } catch (e: Exception) {
+                    setCtaEnabled(true)
+                }
+            }
         }
     }
 

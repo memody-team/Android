@@ -2,12 +2,16 @@ package com.guru2.memody.onboarding
 
 import android.os.Bundle
 import android.view.View
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import com.guru2.memody.R
+import com.guru2.memody.network.RetrofitClient
+import kotlinx.coroutines.launch
 
 class OnboardingNicknameDupcheckFragment
     : Fragment(R.layout.fragment_onboarding_nickname_dbcheck) {
@@ -25,7 +29,7 @@ class OnboardingNicknameDupcheckFragment
         val ivBack = view.findViewById<ImageView>(R.id.ivBack)
         val tvError = view.findViewById<TextView>(R.id.tvNicknameError)
         val btnNext = view.findViewById<TextView>(R.id.btnNext)
-        val et = view.findViewById<TextView>(R.id.etNickname) // EditText를 그대로 쓰면 EditText로 캐스팅해도 됨
+        val etNickname = view.findViewById<EditText>(R.id.etNickname)
 
         fun setCtaEnabled(enabled: Boolean) {
             btnNext.isEnabled = enabled
@@ -36,40 +40,53 @@ class OnboardingNicknameDupcheckFragment
         }
 
         fun hideError() { tvError.visibility = View.GONE }
-
-        fun showError(msg: String) {
-            tvError.text = msg
-            tvError.visibility = View.VISIBLE
-        }
+        fun showError(msg: String) { tvError.text = msg; tvError.visibility = View.VISIBLE }
 
         ivBack.setOnClickListener { nav.popBackStack() }
 
-        val nickname = vm.nickname.value.orEmpty()
+        val nickname = vm.nickname.value.orEmpty().trim()
+        etNickname.setText(nickname)
+        etNickname.isEnabled = false
 
-        if (et is android.widget.EditText) {
-            et.setText(nickname)
-            et.isEnabled = false
-        } else {
-            et.text = nickname
-        }
+        // 초기엔 비활성
+        setCtaEnabled(false)
+        hideError()
 
-        // 중복 여부 판단(테스트용)
-        val duplicated = (nickname == "이어령")  // <- 나중에 API 결과로 바꾸면 됨
+        // 서버 중복확인 요청
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (nickname.isBlank()) {
+                showError("닉네임을 다시 입력해주세요")
+                setCtaEnabled(false)
+                return@launch
+            }
 
-        if (duplicated) {
+            val resp = runCatching {
+                RetrofitClient.instance.checkNickname(nickname)
+            }.getOrElse {
+                showError("네트워크 오류가 발생했어요")
+                setCtaEnabled(false)
+                return@launch
+            }
 
-            showError("이미 존재하는 닉네임이에요")
-            setCtaEnabled(false)
-        } else {
+            if (!resp.isSuccessful) {
+                showError("중복 확인 실패 (${resp.code()})")
+                setCtaEnabled(false)
+                return@launch
+            }
 
-            hideError()
-            setCtaEnabled(true)
+            val canUse = resp.body() == true  // true=사용 가능, false=중복
+            if (canUse) {
+                hideError()
+                setCtaEnabled(true)
+            } else {
+                showError("이미 존재하는 닉네임이에요")
+                setCtaEnabled(false)
+            }
         }
 
         btnNext.setOnClickListener {
             if (!btnNext.isEnabled) return@setOnClickListener
             nav.navigate(R.id.onboardingRegionFragment)
-
         }
     }
 }
