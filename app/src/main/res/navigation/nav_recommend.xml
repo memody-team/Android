@@ -7,7 +7,7 @@
     <!-- 1) Moment -->
     <fragment
         android:id="@+id/momentFragment"
-        android:name="com.example.memody.recommend.ui.MomentFragment"
+        android:name="com.guru2.memody.recommend.ui.MomentFragment"
         android:label="Moment">
 
         <action
@@ -22,7 +22,7 @@
     <!-- 2) Mood -->
     <fragment
         android:id="@+id/moodFragment"
-        android:name="com.example.memody.recommend.ui.MoodFragment"
+        android:name="com.guru2.memody.recommend.ui.MoodFragment"
         android:label="Mood">
 
         <action
@@ -37,7 +37,7 @@
     <!-- 3) Artist -->
     <fragment
         android:id="@+id/artistFragment"
-        android:name="com.example.memody.recommend.ui.ArtistFragment"
+        android:name="com.guru2.memody.recommend.ui.ArtistFragment"
         android:label="Artist">
 
         <action
@@ -52,7 +52,7 @@
     <!-- 4) Genre -->
     <fragment
         android:id="@+id/genreFragment"
-        android:name="com.example.memody.recommend.ui.GenreFragment"
+        android:name="com.guru2.memody.recommend.ui.GenreFragment"
         android:label="Genre">
 
         <action
@@ -67,7 +67,7 @@
     <!-- 5) Result -->
     <fragment
         android:id="@+id/resultFragment"
-        android:name="com.example.memody.recommend.ui.ResultFragment"
+        android:name="com.guru2.memody.recommend.ui.ResultFragment"
         android:label="Result" />
 
 </navigation>
