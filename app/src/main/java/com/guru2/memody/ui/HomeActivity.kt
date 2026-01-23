@@ -16,7 +16,7 @@ class HomeActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // ✅ 최초 홈 화면
+        // 최초 홈 화면
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()
                 .replace(R.id.fragmentContainer, HomeFragment())
@@ -25,7 +25,7 @@ class HomeActivity : AppCompatActivity() {
             binding.bottomNav.selectedItemId = R.id.nav_home
         }
 
-        // ✅ 바텀 네비 → replace만 사용
+        // 바텀 네비 → replace만 사용
         binding.bottomNav.setOnItemSelectedListener { item ->
             val fragment = when (item.itemId) {
                 R.id.nav_home -> HomeFragment()
