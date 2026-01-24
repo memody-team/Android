@@ -7,6 +7,7 @@ import okhttp3.Response as OkHttpResponse
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
+import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
@@ -21,13 +22,20 @@ object RetrofitClient {
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            // 타임아웃 설정
+            .connectTimeout(30, TimeUnit.SECONDS) // 서버 연결 시간
+            .readTimeout(30, TimeUnit.SECONDS)    // 응답 읽기 시간
+            .writeTimeout(30, TimeUnit.SECONDS)   // 요청 쓰기 시간
+
             .addInterceptor(object : Interceptor {
                 override fun intercept(chain: Interceptor.Chain): OkHttpResponse {
                     var req = chain.request()
 
-                    // No-Auth면 헤더만 지우고 토큰 없이 보냄
+                    // No-Auth 헤더가 있으면 토큰 없이 요청
                     if (req.header("No-Auth") != null) {
-                        val clean = req.newBuilder().removeHeader("No-Auth").build()
+                        val clean = req.newBuilder()
+                            .removeHeader("No-Auth")
+                            .build()
                         return chain.proceed(clean)
                     }
 
