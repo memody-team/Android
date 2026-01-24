@@ -3,36 +3,37 @@ package com.guru2.memody.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
+import android.content.res.Resources
+import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
-import com.bumptech.glide.request.transition.Transition
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
-import androidx.core.location.LocationManagerCompat.getCurrentLocation
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.transition.Visibility
 import com.bumptech.glide.Glide
-import com.bumptech.glide.request.target.CustomTarget
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.*
 import com.google.android.gms.maps.model.*
 import com.guru2.memody.R
-import com.guru2.memody.data.DatabaseProvider
-import com.guru2.memody.data.PinEntity
 import com.guru2.memody.databinding.FragmentMapBinding
+import com.guru2.memody.model.LikeDto
+import com.guru2.memody.model.RecordDetailDto
 import com.guru2.memody.model.RecordPinResponseDto
 import com.guru2.memody.network.RetrofitClient
 import com.guru2.memody.record.MusicSearchActivity
-import com.guru2.memody.ui.OtherPinDetailBottomSheetFragment
-import com.guru2.memody.ui.PinWriteBottomSheetFragment
+import com.guru2.memody.util.BitmapUtil // 작성한 유틸 import 필수
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
-import com.guru2.memody.util.BitmapUtil
 
 class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
@@ -44,47 +45,52 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
     private var _binding: FragmentMapBinding? = null
     private val binding get() = _binding!!
 
-    private val markers = mutableListOf<Marker>()
-
-    private val myUid = "user_me"
-    private val myName = "임"
-
-    private var mode: Mode = Mode.MY
+    // 현재 모드 (내 핀 / 다른 유저 핀)
+    private var currentMode: Mode = Mode.MY
     enum class Mode { MY, OTHER }
 
+    private var markerLoadingJob: Job? = null
+    private val activeMarkers = mutableListOf<Marker>()
+    private var selectedMarker: Marker? = null
+    private lateinit var actionIcon: ImageView
+
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMapBinding.bind(view)
 
-        lifecycleScope.launch {
-            val pinList = getMyPins()
+        actionIcon = binding.pinOverlay.ivActionIcon
 
-            if(pinList != null){
-                Log.d("MapSuccess", "핀 개수 ${pinList.size}")
-                addMarkersToMap(pinList)
-            } else {
-                Toast.makeText(requireContext(), "데이터를 불러오지 못했습니다.", Toast.LENGTH_SHORT).show()
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireContext())
+
+        // 지도 객체 가져오기
+        val mapFragment = childFragmentManager.findFragmentById(R.id.mapFragment) as SupportMapFragment
+        mapFragment.getMapAsync(this)
+
+        // 1. 내 핀 버튼 리스너
+        binding.btnMyPin.setOnClickListener {
+            if (currentMode != Mode.MY) {
+                currentMode = Mode.MY
+                updateTabStyle(isMyPin = true)
+                fetchAndShowPins()
+                resetMapState()
+                actionIcon.setImageResource(android.R.drawable.ic_menu_delete)
+                actionIcon.setColorFilter(Color.parseColor("#BDBDBD")) // 회색
             }
         }
 
-        fusedLocationClient =
-            LocationServices.getFusedLocationProviderClient(requireContext())
-
-        val mapFragment =
-            childFragmentManager.findFragmentById(R.id.mapFragment) as SupportMapFragment
-        mapFragment.getMapAsync(this)
-
-        binding.btnMyPin.setOnClickListener {
-            mode = Mode.MY
-            applyModeUI()
-            refreshPins()
-        }
-
+        // 2. 다른 유저 핀 버튼 리스너
         binding.btnOtherPin.setOnClickListener {
-            mode = Mode.OTHER
-            applyModeUI()
-            refreshPins()
+            if (currentMode != Mode.OTHER) {
+                currentMode = Mode.OTHER
+                updateTabStyle(isMyPin = false)
+                fetchAndShowPins()
+                resetMapState()
+                actionIcon.setImageResource(R.drawable.ic_emotion)
+            }
         }
 
+        // 3. 내 위치로 이동 버튼
         binding.btnMyLocation.setOnClickListener {
             if (hasLocationPermission()) {
                 moveToMyLocation()
@@ -93,13 +99,15 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             }
         }
 
-        binding.fabAddPin.setOnClickListener launch@{
-//            val center = googleMap.cameraPosition.target
-//            PinWriteBottomSheetFragment.newInstance(
-//                myUid, myName, center.latitude, center.longitude
-//            ).show(parentFragmentManager, "PinWriteBottomSheet")
-            getCurrentLocationAndThen {
-                startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
+        binding.fabAddPin.setOnClickListener {
+            if (currentMode == Mode.MY) {
+                getCurrentLocationAndThen {
+                    startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
+                }
+            } else {
+                // [다른 유저 모드] -> 햄버거 버튼 클릭 동작 (예: 필터/메뉴 열기)
+                // 여기에 원하는 동작을 구현하세요. 일단 토스트 메시지 띄움.
+                Toast.makeText(requireContext(), "필터 메뉴를 엽니다.", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -108,6 +116,16 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
     override fun onMapReady(map: GoogleMap) {
         googleMap = map
+
+        // ★ 지도 스타일 적용 (다크 모드)
+        try {
+            val success = googleMap.setMapStyle(
+                MapStyleOptions.loadRawResourceStyle(requireContext(), R.raw.map_style_dark)
+            )
+            if (!success) Log.e("MapStyle", "Style parsing failed.")
+        } catch (e: Resources.NotFoundException) {
+            Log.e("MapStyle", "Can't find style. Error: ", e)
+        }
 
         googleMap.uiSettings.isMyLocationButtonEnabled = false
 
@@ -119,122 +137,385 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
         }
 
         googleMap.setOnMapClickListener {
-            if (mode == Mode.MY) {
-                binding.pinOverlay.root.visibility = View.GONE
-            }
+            resetMapState()
         }
 
-        refreshPins()
+        // ★ 3. 마커 클릭 리스너
+        googleMap.setOnMarkerClickListener { clickedMarker ->
+            val pinSimpleData = clickedMarker.tag as? RecordPinResponseDto
+                ?: return@setOnMarkerClickListener false
+
+            // 2. 코루틴을 열어서 API 호출 (비동기 처리)
+            lifecycleScope.launch {
+                try {
+                    val response = RetrofitClient.instance.getMapDetail(pinSimpleData.recordId)
+
+                    if (response.isSuccessful && response.body() != null) {
+                        val detailData = response.body()!!
+
+
+                        handleMarkerClick(clickedMarker, detailData) // 상세 데이터 전달
+
+                    } else {
+                        Toast.makeText(requireContext(), "상세 정보를 불러오지 못했습니다.", Toast.LENGTH_SHORT).show()
+                    }
+
+                } catch (e: Exception) {
+                    Log.e("MapClick", "API 호출 실패", e)
+                    Toast.makeText(requireContext(), "네트워크 오류가 발생했습니다.", Toast.LENGTH_SHORT).show()
+                } finally {
+                    // (선택) 로딩 표시 끝
+                }
+            }
+
+            true // true를 반환하면 지도 카메라가 기본 동작(가운데 정렬)을 하지 않음 (커스텀 이동 하려면 true)
+        }
+
+        // 지도 준비되면 데이터 로딩 시작
+        fetchAndShowPins()
+    }
+
+    // ★ 마커 클릭 시 처리 로직
+    private fun handleMarkerClick(clickedMarker: Marker, pinData: RecordDetailDto) {
+
+        binding.fabAddPin.visibility = View.GONE
+        selectedMarker?.let { prevMarker ->
+            if (prevMarker != clickedMarker) {
+                lifecycleScope.launch {
+                    val originalBitmap = BitmapUtil.createBitmapFromView(requireContext(), (prevMarker.tag as RecordPinResponseDto).thumbnailUrl, isSelected = false)
+                    prevMarker.setIcon(BitmapDescriptorFactory.fromBitmap(originalBitmap))
+                }
+            }
+        }
+        selectedMarker = clickedMarker
+
+        // 2. 클릭된 마커를 크게 만듦 (비동기 처리)
+        lifecycleScope.launch {
+            val bigBitmap = BitmapUtil.createBitmapFromView(requireContext(), pinData.thumbnail, isSelected = true)
+            clickedMarker.setIcon(BitmapDescriptorFactory.fromBitmap(bigBitmap))
+            // 마커를 맨 앞으로 가져옴
+            clickedMarker.zIndex = 1.0f
+        }
+
+        // 3. 나머지 마커 숨기기
+        activeMarkers.forEach { marker ->
+            marker.isVisible = (marker == clickedMarker)
+        }
+
+        // 4. 지도 카메라를 살짝 이동 (마커가 바텀시트에 가려지지 않게 위로)
+        val cameraUpdate = CameraUpdateFactory.newLatLng(
+            LatLng(clickedMarker.position.latitude - 0.002, clickedMarker.position.longitude) // 위도 살짝 조정
+        )
+        googleMap.animateCamera(cameraUpdate)
+
+        // 5. 바텀시트(오버레이) 데이터 채우고 보이기
+        showPinOverlay(pinData)
+    }
+
+    // ★ 지도 상태 초기화 (모든 핀 보이기 + 크기 복구)
+    private fun resetMapState() {
+        binding.fabAddPin.visibility = View.VISIBLE
+        binding.pinOverlay.root.visibility = View.GONE
+
+        // 모든 마커 다시 보이기
+        activeMarkers.forEach { it.isVisible = true }
+
+        // 선택된 마커가 있었다면 원래 크기로 복구
+        selectedMarker?.let { marker ->
+            val data = marker.tag as? RecordPinResponseDto
+            if (data != null) {
+                lifecycleScope.launch {
+                    val originalBitmap = BitmapUtil.createBitmapFromView(requireContext(), data.thumbnailUrl, isSelected = false)
+                    try {
+                        marker.setIcon(BitmapDescriptorFactory.fromBitmap(originalBitmap))
+                        marker.zIndex = 0.0f
+                    } catch (e: Exception) {
+                    }
+                }
+            }
+        }
+        selectedMarker = null
+    }
+
+    // 핀 데이터 가져와서 보여주기 (통합 함수)
+    private fun fetchAndShowPins() {
+        googleMap.clear() // 기존 마커 삭제
+
+        lifecycleScope.launch {
+            try {
+                val pinList = if (currentMode == Mode.MY) {
+                    getMyPins()
+                } else {
+                    getOtherUserPins()
+                }
+
+                if (!pinList.isNullOrEmpty()) {
+                    Log.d("MapSuccess", "${currentMode} 핀 개수: ${pinList.size}")
+                    addMarkersToMap(pinList)
+                } else {
+                    Toast.makeText(requireContext(), "표시할 핀이 없습니다.", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Log.e("MapError", "데이터 로드 실패", e)
+            }
+        }
+    }
+
+    // 내 핀 API 호출
+    private suspend fun getMyPins(): List<RecordPinResponseDto>? {
+        return try {
+            val response = RetrofitClient.instance.getMyMap()
+            if (response.isSuccessful) response.body() else null
+        } catch (e: Exception) {
+            Log.e("MapError", "MyPins Network fail", e)
+            null
+        }
+    }
+
+    // 다른 유저 핀 API 호출
+    private suspend fun getOtherUserPins(): List<RecordPinResponseDto>? {
+        return try {
+            val response = RetrofitClient.instance.getOtherMap()
+            if (response.isSuccessful) response.body() else null
+        } catch (e: Exception) {
+            Log.e("MapError", "OtherPins Network fail", e)
+            null
+        }
+    }
+
+    private fun showPinOverlay(detail: RecordDetailDto) {
+        binding.pinOverlay.root.visibility = View.VISIBLE
+
+        // 텍스트 데이터 설정
+        binding.pinOverlay.tvSongTitle.text = detail.title
+        binding.pinOverlay.tvArtist.text = detail.artist
+        binding.pinOverlay.tvContent.text = detail.content
+        binding.pinOverlay.tvDate.text = detail.recordDate
+
+        // 이미지 컨테이너 초기화
+        val container = binding.pinOverlay.imageContainer
+        if (container.childCount > 1) {
+            container.removeViews(1, container.childCount - 1)
+        }
+
+        // 이미지 로드 로직
+        val hasThumbnail = !detail.thumbnail.isNullOrBlank()
+        val hasImages = !detail.imageUrls.isNullOrEmpty()
+
+        if (hasThumbnail || hasImages) {
+            binding.pinOverlay.scrollImages.visibility = View.VISIBLE
+            // 패딩 조절 코드 삭제함 (XML에서 처리)
+
+            // A. 앨범 아트
+            if (hasThumbnail) {
+                binding.pinOverlay.ivAlbumArt.visibility = View.VISIBLE
+                Glide.with(this).load(detail.thumbnail).centerCrop().into(binding.pinOverlay.ivAlbumArt)
+            } else {
+                binding.pinOverlay.ivAlbumArt.visibility = View.GONE
+            }
+
+            // B. 추가 이미지
+            detail.imageUrls?.forEach { relativePath ->
+                val view = layoutInflater.inflate(R.layout.item_overlay_image, container, false)
+                val iv = view.findViewById<ImageView>(R.id.ivImage)
+
+                // URL 처리
+                val fullUrl = if (relativePath.startsWith("http")) relativePath
+                else "${RetrofitClient.BASE_URL}${relativePath.removePrefix("/")}"
+
+                Glide.with(this).load(fullUrl).centerCrop()
+                    .placeholder(R.color.gray_light).error(R.color.gray_light).into(iv)
+                container.addView(view)
+            }
+
+            // 첫 번째 카드(앨범아트) visibility 처리
+            val firstCard = container.getChildAt(0)
+            firstCard.visibility = if(hasThumbnail) View.VISIBLE else View.GONE
+
+        } else {
+            binding.pinOverlay.scrollImages.visibility = View.GONE
+        }
+
+        // 뮤직 앱 버튼 리스너
+        binding.pinOverlay.btnSpotify.setOnClickListener {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.spotifyUrl))
+            startActivity(intent)
+        }
+        binding.pinOverlay.btnAppleMusic.setOnClickListener {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.itunesUrl))
+            startActivity(intent)
+        }
+
+        // ★★★ [핵심 수정] 버튼 설정 로직 (리스너 밖으로 꺼냄) ★★★
+        val actionBtn = binding.pinOverlay.btnDelete
+        val actionIcon = binding.pinOverlay.ivActionIcon // ivActionIcon 참조
+
+        // 기존 리스너 제거 (중복 방지)
+        actionBtn.setOnClickListener(null)
+
+        if (currentMode == Mode.MY) {
+            // [내 핀] 쓰레기통 아이콘 & 회색
+            actionIcon.setImageResource(android.R.drawable.ic_menu_delete)
+            actionIcon.setColorFilter(Color.parseColor("#BDBDBD"))
+
+            // 삭제 기능 연결
+            actionBtn.setOnClickListener {
+                lifecycleScope.launch {
+                    try {
+                        val response = RetrofitClient.instance.deleteRecord(detail.recordId)
+                        if (response.isSuccessful) {
+                            Toast.makeText(requireContext(), "기록 삭제 완료", Toast.LENGTH_SHORT).show()
+                            resetMapState()
+                            fetchAndShowPins()
+                        } else {
+                            Toast.makeText(requireContext(), "삭제 실패", Toast.LENGTH_SHORT).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "오류 발생", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+
+        } else {
+            // [남의 핀] 스마일 아이콘 설정
+            actionIcon.setImageResource(R.drawable.ic_emotion)
+
+            // ★★★ 핵심 함수: 좋아요 상태에 따라 배경 갈아끼우기 ★★★
+            fun updateLikeUI(isLiked: Boolean) {
+                if (isLiked) {
+                    // 좋아요 상태: 배경을 핑크색으로, 아이콘은 흰색
+                    actionBtn.setBackgroundResource(R.drawable.bg_btn_circle_pink)
+                    actionIcon.setColorFilter(Color.WHITE)
+                } else {
+                    // 기본 상태: 배경을 회색으로, 아이콘은 흰색
+                    actionBtn.setBackgroundResource(R.drawable.bg_btn_circle)
+                    actionIcon.setColorFilter(Color.WHITE)
+                }
+            }
+
+            // 1. 처음 화면 띄울 때 상태 반영
+            updateLikeUI(detail.liked)
+
+            // 2. 버튼 클릭 리스너
+            actionBtn.setOnClickListener {
+                lifecycleScope.launch {
+                    try {
+                        val response = RetrofitClient.instance.likeRecord(detail.recordId)
+                        if (response.isSuccessful) {
+                            val likeData = response.body()
+                            if (likeData != null) {
+                                // 3. 응답 결과에 따라 UI 즉시 업데이트
+                                updateLikeUI(likeData.like)
+
+                                // 토스트 메시지
+                                if (likeData.like) {
+                                    Toast.makeText(requireContext(), "좋아요를 남겼습니다. ❤️", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(requireContext(), "좋아요 취소", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "다시 시도해주세요.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
+    // 핀 찍기 함수 수정
+    private fun addMarkersToMap(pinList: List<RecordPinResponseDto>) {
+        markerLoadingJob?.cancel()
+
+        // 기존 관리 리스트 비우기
+        activeMarkers.clear()
+
+        markerLoadingJob = lifecycleScope.launch {
+            val deferredMarkers = pinList.map { pin ->
+                async {
+                    // 기본 상태는 isSelected = false
+                    val bitmap = BitmapUtil.createBitmapFromView(requireContext(), pin.thumbnailUrl, isSelected = false)
+                    Pair(pin, bitmap)
+                }
+            }
+
+            val loadedMarkers = deferredMarkers.awaitAll()
+
+            loadedMarkers.forEach { (pin, bitmap) ->
+                val marker = googleMap.addMarker(
+                    MarkerOptions()
+                        .position(LatLng(pin.latitude, pin.longitude))
+                        .icon(BitmapDescriptorFactory.fromBitmap(bitmap))
+                        .title(pin.recordId.toString())
+                )
+                marker?.tag = pin
+
+                // ★ 리스트에 추가 (나중에 숨기거나 찾을 때 씀)
+                marker?.let { activeMarkers.add(it) }
+            }
+        }
+    }
+
+    private fun updateTabStyle(isMyPin: Boolean) {
+        if (isMyPin) {
+            binding.btnMyPin.setBackgroundResource(R.drawable.bg_tab_selected)
+            binding.btnMyPin.setTextColor(Color.WHITE)
+            binding.btnOtherPin.setBackgroundResource(R.drawable.bg_tab_unselected)
+            binding.btnOtherPin.setTextColor(Color.parseColor("#8E8E93"))
+        } else {
+            binding.btnOtherPin.setBackgroundResource(R.drawable.bg_tab_selected)
+            binding.btnOtherPin.setTextColor(Color.WHITE)
+            binding.btnMyPin.setBackgroundResource(R.drawable.bg_tab_unselected)
+            binding.btnMyPin.setTextColor(Color.parseColor("#8E8E93"))
+        }
+        applyModeUI()
+    }
+
+    private fun applyModeUI() {
+        // 1. 두 모드 다 버튼은 무조건 보임
+        binding.btnMyLocation.visibility = View.VISIBLE
+        binding.fabAddPin.visibility = View.VISIBLE
+
+        // 2. 오버레이는 모드에 따라 숨김/보임 (기존 로직 유지)
+        if (currentMode == Mode.MY) {
+            // [내 핀 모드] -> 아이콘을 '플러스(+)'로 설정
+            binding.fabAddPin.setImageResource(android.R.drawable.ic_input_add)
+
+            // 내 핀 오버레이는 지도 클릭 시 처리하므로 여기선 건드리지 않음
+        } else {
+            // [다른 유저 모드] -> 아이콘을 '햄버거(≡)'로 설정
+            binding.fabAddPin.setImageResource(R.drawable.ic_hamburger)
+
+            // 내 핀 오버레이가 떠있다면 숨김
+            binding.pinOverlay.root.visibility = View.GONE
+        }
     }
 
     private fun moveToMyLocation() {
         if (!hasLocationPermission()) return
-
         fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-            location ?: return@addOnSuccessListener
-
-            val myLatLng = LatLng(location.latitude, location.longitude)
-
-            googleMap.animateCamera(
-                CameraUpdateFactory.newLatLngZoom(myLatLng, 16f)
-            )
-
-            googleMap.addMarker(
-                MarkerOptions()
-                    .position(myLatLng)
-                    .title("내 위치")
-            )
-        }
-    }
-
-    private fun refreshPins() {
-        lifecycleScope.launch {
-            val dao = DatabaseProvider.get(requireContext()).pinDao()
-            renderPins(dao.getAllPinsOnce())
-        }
-    }
-
-    private fun renderPins(pins: List<PinEntity>) {
-        markers.forEach { it.remove() }
-        markers.clear()
-
-        val filtered = if (mode == Mode.MY) {
-            pins.filter { it.ownerUserId == myUid }
-        } else {
-            pins.filter { it.ownerUserId != myUid }
-        }
-
-        filtered.forEach { pin ->
-            val marker = googleMap.addMarker(
-                MarkerOptions()
-                    .position(LatLng(pin.lat, pin.lng))
-            )
-
-            marker?.tag = pin
-            marker?.let { markers.add(it) }
-        }
-
-        googleMap.setOnMarkerClickListener { marker ->
-            val pin = marker.tag as? PinEntity ?: return@setOnMarkerClickListener false
-
-            if (mode == Mode.MY) {
-                showPinOverlay(pin)
-            } else {
-                OtherPinDetailBottomSheetFragment
-                    .newInstance(pin.id)
-                    .show(parentFragmentManager, "OtherPinDetail")
+            location?.let {
+                val myLatLng = LatLng(it.latitude, it.longitude)
+                googleMap.animateCamera(CameraUpdateFactory.newLatLngZoom(myLatLng, 16f))
             }
-            true
         }
-    }
-
-    private fun applyModeUI() {
-        if (mode == Mode.MY) {
-            binding.btnMyLocation.visibility = View.VISIBLE
-            binding.fabAddPin.visibility = View.VISIBLE
-            binding.otherListOverlay.visibility = View.GONE
-        } else {
-            binding.btnMyLocation.visibility = View.GONE
-            binding.fabAddPin.visibility = View.GONE
-            binding.otherListOverlay.visibility = View.VISIBLE
-        }
-    }
-
-    private fun showPinOverlay(pin: PinEntity) {
-        binding.pinOverlay.root.visibility = View.VISIBLE
     }
 
     private fun hasLocationPermission(): Boolean {
         return ActivityCompat.checkSelfPermission(
-            requireContext(),
-            Manifest.permission.ACCESS_FINE_LOCATION
+            requireContext(), Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun requestLocationPermission() {
-        requestPermissions(
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
-            LOCATION_PERMISSION_REQUEST
-        )
+        requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), LOCATION_PERMISSION_REQUEST)
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        if (requestCode == LOCATION_PERMISSION_REQUEST &&
-            grantResults.isNotEmpty() &&
-            grantResults[0] == PackageManager.PERMISSION_GRANTED
-        ) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode == LOCATION_PERMISSION_REQUEST && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             googleMap.isMyLocationEnabled = true
             moveToMyLocation()
         }
-    }
-
-    override fun onDestroyView() {
-        _binding = null
-        super.onDestroyView()
     }
 
     private fun getCurrentLocationAndThen(onDone: () -> Unit) {
@@ -242,72 +523,17 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             requestLocationPermission()
             return
         }
-
-        fusedLocationClient.lastLocation
-            .addOnSuccessListener { location ->
-                if (location != null) {
-                    Log.d("GPS", "위도=${location.latitude}, 경도=${location.longitude}")
-                }
-                onDone()
-            }
-            .addOnFailureListener {
-                onDone()
-            }
+        fusedLocationClient.lastLocation.addOnSuccessListener { onDone() }
+            .addOnFailureListener { onDone() }
     }
 
-    suspend fun getMyPins(): List<RecordPinResponseDto>? {
-        return try {
-            val api = RetrofitClient.instance
-            val response = api.getMyMap()
-
-            if (response.isSuccessful) {
-                response.body()
-            } else {
-                Log.e("MapError", "Response fail: ${response.code()}")
-                null
-            }
-        } catch (e: Exception) {
-            Log.e("MapError", "Network fail", e)
-            null
-        }
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
-    private fun addCustomMarker(pinData: RecordPinResponseDto) {
-
-        val markerView = LayoutInflater.from(requireContext()).inflate(R.layout.item_custom_marker, null)
-        val ivMarkerImage = markerView.findViewById<ImageView>(R.id.iv_marker_image)
-
-        Glide.with(this)
-            .asBitmap()
-            .load(pinData.thumbnailUrl)
-            .override(100, 100)
-            .into(object : CustomTarget<Bitmap>() {
-                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                    ivMarkerImage.setImageBitmap(resource)
-
-                    // ★ [수정 포인트] BitmapUtil 객체 생성 없이 바로 호출 (object로 바꿨으므로)
-                    val markerBitmap = BitmapUtil.createBitmapFromView(markerView)
-
-                    val marker = googleMap.addMarker(
-                        MarkerOptions()
-                            .position(LatLng(pinData.latitude, pinData.longitude))
-                            .icon(BitmapDescriptorFactory.fromBitmap(markerBitmap))
-                            .title(pinData.recordId.toString())
-                    )
-
-                    marker?.tag = pinData
-                }
-
-                override fun onLoadCleared(placeholder: Drawable?) {}
-            })
+    // dp -> px 변환 함수 (MapFragment 안에 추가)
+    private fun dpToPx(dp: Int): Int {
+        return (dp * resources.displayMetrics.density).toInt()
     }
-
-    private fun addMarkersToMap(pinList: List<RecordPinResponseDto>) {
-        pinList.forEach { pin ->
-            addCustomMarker(pin)
-        }
-    }
-
-
 }
-

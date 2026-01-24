@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    private const val BASE_URL =
+    const val BASE_URL =
         "https://nathalie-photospectroscopical-nonconnubially.ngrok-free.dev/"
 
     private lateinit var appContext: Context
