@@ -28,6 +28,7 @@ import com.guru2.memody.model.LikeDto
 import com.guru2.memody.model.RecordDetailDto
 import com.guru2.memody.model.RecordPinResponseDto
 import com.guru2.memody.network.RetrofitClient
+import com.guru2.memody.record.CommunityFragment
 import com.guru2.memody.record.MusicSearchActivity
 import com.guru2.memody.util.BitmapUtil // 작성한 유틸 import 필수
 import kotlinx.coroutines.Job
@@ -105,9 +106,10 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                     startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
                 }
             } else {
-                // [다른 유저 모드] -> 햄버거 버튼 클릭 동작 (예: 필터/메뉴 열기)
-                // 여기에 원하는 동작을 구현하세요. 일단 토스트 메시지 띄움.
-                Toast.makeText(requireContext(), "필터 메뉴를 엽니다.", Toast.LENGTH_SHORT).show()
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.rootMap, CommunityFragment()) // ★ MainActivity의 컨테이너 ID 확인 필요
+                    .addToBackStack(null) // 뒤로가기 누르면 지도 화면으로 돌아오게 함
+                    .commit()
             }
         }
 
@@ -117,7 +119,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
     override fun onMapReady(map: GoogleMap) {
         googleMap = map
 
-        // ★ 지도 스타일 적용 (다크 모드)
         try {
             val success = googleMap.setMapStyle(
                 MapStyleOptions.loadRawResourceStyle(requireContext(), R.raw.map_style_dark)
@@ -140,38 +141,36 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             resetMapState()
         }
 
-        // ★ 3. 마커 클릭 리스너
         googleMap.setOnMarkerClickListener { clickedMarker ->
             val pinSimpleData = clickedMarker.tag as? RecordPinResponseDto
                 ?: return@setOnMarkerClickListener false
 
-            // 2. 코루틴을 열어서 API 호출 (비동기 처리)
             lifecycleScope.launch {
                 try {
                     val response = RetrofitClient.instance.getMapDetail(pinSimpleData.recordId)
 
+                    // ★★★ [수정 1] 뷰가 살아있는지 체크 (죽었으면 중단)
+                    if (_binding == null) return@launch
+
                     if (response.isSuccessful && response.body() != null) {
                         val detailData = response.body()!!
-
-
-                        handleMarkerClick(clickedMarker, detailData) // 상세 데이터 전달
-
+                        handleMarkerClick(clickedMarker, detailData)
                     } else {
                         Toast.makeText(requireContext(), "상세 정보를 불러오지 못했습니다.", Toast.LENGTH_SHORT).show()
                     }
 
                 } catch (e: Exception) {
                     Log.e("MapClick", "API 호출 실패", e)
-                    Toast.makeText(requireContext(), "네트워크 오류가 발생했습니다.", Toast.LENGTH_SHORT).show()
-                } finally {
-                    // (선택) 로딩 표시 끝
+                    // ★★★ [수정 1-1] 여기도 체크 (Context가 필요하므로)
+                    if (context != null) {
+                        Toast.makeText(requireContext(), "네트워크 오류가 발생했습니다.", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
 
-            true // true를 반환하면 지도 카메라가 기본 동작(가운데 정렬)을 하지 않음 (커스텀 이동 하려면 true)
+            true
         }
 
-        // 지도 준비되면 데이터 로딩 시작
         fetchAndShowPins()
     }
 
@@ -237,9 +236,8 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
         selectedMarker = null
     }
 
-    // 핀 데이터 가져와서 보여주기 (통합 함수)
     private fun fetchAndShowPins() {
-        googleMap.clear() // 기존 마커 삭제
+        googleMap.clear()
 
         lifecycleScope.launch {
             try {
@@ -248,6 +246,9 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                 } else {
                     getOtherUserPins()
                 }
+
+                // ★★★ [수정 2] 뷰가 살아있는지 체크
+                if (_binding == null) return@launch
 
                 if (!pinList.isNullOrEmpty()) {
                     Log.d("MapSuccess", "${currentMode} 핀 개수: ${pinList.size}")
@@ -346,23 +347,24 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             startActivity(intent)
         }
 
-        // ★★★ [핵심 수정] 버튼 설정 로직 (리스너 밖으로 꺼냄) ★★★
         val actionBtn = binding.pinOverlay.btnDelete
-        val actionIcon = binding.pinOverlay.ivActionIcon // ivActionIcon 참조
+        val actionIcon = binding.pinOverlay.ivActionIcon
 
-        // 기존 리스너 제거 (중복 방지)
         actionBtn.setOnClickListener(null)
 
         if (currentMode == Mode.MY) {
-            // [내 핀] 쓰레기통 아이콘 & 회색
             actionIcon.setImageResource(android.R.drawable.ic_menu_delete)
             actionIcon.setColorFilter(Color.parseColor("#BDBDBD"))
+            actionBtn.setBackgroundResource(R.drawable.bg_btn_circle) // 기본 배경
 
-            // 삭제 기능 연결
             actionBtn.setOnClickListener {
                 lifecycleScope.launch {
                     try {
                         val response = RetrofitClient.instance.deleteRecord(detail.recordId)
+
+                        // ★★★ 체크!
+                        if (_binding == null) return@launch
+
                         if (response.isSuccessful) {
                             Toast.makeText(requireContext(), "기록 삭제 완료", Toast.LENGTH_SHORT).show()
                             resetMapState()
@@ -371,52 +373,46 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                             Toast.makeText(requireContext(), "삭제 실패", Toast.LENGTH_SHORT).show()
                         }
                     } catch (e: Exception) {
-                        Toast.makeText(requireContext(), "오류 발생", Toast.LENGTH_SHORT).show()
+                        if (context != null) Toast.makeText(requireContext(), "오류 발생", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
 
         } else {
-            // [남의 핀] 스마일 아이콘 설정
             actionIcon.setImageResource(R.drawable.ic_emotion)
 
-            // ★★★ 핵심 함수: 좋아요 상태에 따라 배경 갈아끼우기 ★★★
             fun updateLikeUI(isLiked: Boolean) {
+                // ★★★ 체크! (바인딩이나 컨텍스트가 죽었으면 UI 업데이트 안함)
+                if (_binding == null || context == null) return
+
                 if (isLiked) {
-                    // 좋아요 상태: 배경을 핑크색으로, 아이콘은 흰색
                     actionBtn.setBackgroundResource(R.drawable.bg_btn_circle_pink)
                     actionIcon.setColorFilter(Color.WHITE)
                 } else {
-                    // 기본 상태: 배경을 회색으로, 아이콘은 흰색
                     actionBtn.setBackgroundResource(R.drawable.bg_btn_circle)
                     actionIcon.setColorFilter(Color.WHITE)
                 }
             }
-
-            // 1. 처음 화면 띄울 때 상태 반영
             updateLikeUI(detail.liked)
 
-            // 2. 버튼 클릭 리스너
             actionBtn.setOnClickListener {
                 lifecycleScope.launch {
                     try {
                         val response = RetrofitClient.instance.likeRecord(detail.recordId)
+
+                        // ★★★ 체크!
+                        if (_binding == null) return@launch
+
                         if (response.isSuccessful) {
                             val likeData = response.body()
                             if (likeData != null) {
-                                // 3. 응답 결과에 따라 UI 즉시 업데이트
                                 updateLikeUI(likeData.like)
-
-                                // 토스트 메시지
-                                if (likeData.like) {
-                                    Toast.makeText(requireContext(), "좋아요를 남겼습니다. ❤️", Toast.LENGTH_SHORT).show()
-                                } else {
-                                    Toast.makeText(requireContext(), "좋아요 취소", Toast.LENGTH_SHORT).show()
-                                }
+                                if (likeData.like) Toast.makeText(requireContext(), "좋아요! ❤️", Toast.LENGTH_SHORT).show()
+                                else Toast.makeText(requireContext(), "좋아요 취소", Toast.LENGTH_SHORT).show()
                             }
                         }
                     } catch (e: Exception) {
-                        Toast.makeText(requireContext(), "다시 시도해주세요.", Toast.LENGTH_SHORT).show()
+                        if (context != null) Toast.makeText(requireContext(), "다시 시도해주세요.", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
