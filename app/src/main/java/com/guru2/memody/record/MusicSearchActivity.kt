@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.guru2.memody.R
@@ -16,7 +17,7 @@ import kotlinx.coroutines.launch
 
 class MusicSearchActivity : AppCompatActivity() {
     lateinit var searchText : EditText; lateinit var searchButton: ImageButton
-    lateinit var btnBack : ImageButton
+    lateinit var btnBack : ImageView
     private val api = RetrofitClient.instance
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,7 +26,7 @@ class MusicSearchActivity : AppCompatActivity() {
 
         searchText = findViewById<EditText>(R.id.et_search)
         searchButton = findViewById<ImageButton>(R.id.iv_search_icon)
-        btnBack = findViewById<ImageButton>(R.id.btn_back)
+        btnBack = findViewById<ImageView>(R.id.btn_back)
 
 
         searchButton.setOnClickListener {
@@ -50,6 +51,7 @@ class MusicSearchActivity : AppCompatActivity() {
                 val musics = response.body().orEmpty()
                 if (musics.isEmpty()) {
                     Log.e("API_TEST", "music list is empty")
+                    finish()
                     return@launch
                 }
 

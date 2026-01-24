@@ -3,13 +3,21 @@ package com.guru2.memody.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.os.Bundle
+import com.bumptech.glide.request.transition.Transition
 import android.util.Log
+import android.view.LayoutInflater
 import android.view.View
+import android.widget.ImageView
+import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.location.LocationManagerCompat.getCurrentLocation
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.bumptech.glide.Glide
+import com.bumptech.glide.request.target.CustomTarget
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.*
@@ -18,10 +26,13 @@ import com.guru2.memody.R
 import com.guru2.memody.data.DatabaseProvider
 import com.guru2.memody.data.PinEntity
 import com.guru2.memody.databinding.FragmentMapBinding
+import com.guru2.memody.model.RecordPinResponseDto
+import com.guru2.memody.network.RetrofitClient
 import com.guru2.memody.record.MusicSearchActivity
 import com.guru2.memody.ui.OtherPinDetailBottomSheetFragment
 import com.guru2.memody.ui.PinWriteBottomSheetFragment
 import kotlinx.coroutines.launch
+import com.guru2.memody.util.BitmapUtil
 
 class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
@@ -43,6 +54,17 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentMapBinding.bind(view)
+
+        lifecycleScope.launch {
+            val pinList = getMyPins()
+
+            if(pinList != null){
+                Log.d("MapSuccess", "핀 개수 ${pinList.size}")
+                addMarkersToMap(pinList)
+            } else {
+                Toast.makeText(requireContext(), "데이터를 불러오지 못했습니다.", Toast.LENGTH_SHORT).show()
+            }
+        }
 
         fusedLocationClient =
             LocationServices.getFusedLocationProviderClient(requireContext())
@@ -231,6 +253,59 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             .addOnFailureListener {
                 onDone()
             }
+    }
+
+    suspend fun getMyPins(): List<RecordPinResponseDto>? {
+        return try {
+            val api = RetrofitClient.instance
+            val response = api.getMyMap()
+
+            if (response.isSuccessful) {
+                response.body()
+            } else {
+                Log.e("MapError", "Response fail: ${response.code()}")
+                null
+            }
+        } catch (e: Exception) {
+            Log.e("MapError", "Network fail", e)
+            null
+        }
+    }
+
+    private fun addCustomMarker(pinData: RecordPinResponseDto) {
+
+        val markerView = LayoutInflater.from(requireContext()).inflate(R.layout.item_custom_marker, null)
+        val ivMarkerImage = markerView.findViewById<ImageView>(R.id.iv_marker_image)
+
+        Glide.with(this)
+            .asBitmap()
+            .load(pinData.thumbnailUrl)
+            .override(100, 100)
+            .into(object : CustomTarget<Bitmap>() {
+                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                    ivMarkerImage.setImageBitmap(resource)
+
+                    // ★ [수정 포인트] BitmapUtil 객체 생성 없이 바로 호출 (object로 바꿨으므로)
+                    val markerBitmap = BitmapUtil.createBitmapFromView(markerView)
+
+                    val marker = googleMap.addMarker(
+                        MarkerOptions()
+                            .position(LatLng(pinData.latitude, pinData.longitude))
+                            .icon(BitmapDescriptorFactory.fromBitmap(markerBitmap))
+                            .title(pinData.recordId.toString())
+                    )
+
+                    marker?.tag = pinData
+                }
+
+                override fun onLoadCleared(placeholder: Drawable?) {}
+            })
+    }
+
+    private fun addMarkersToMap(pinList: List<RecordPinResponseDto>) {
+        pinList.forEach { pin ->
+            addCustomMarker(pin)
+        }
     }
 
 
