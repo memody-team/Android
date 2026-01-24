@@ -7,6 +7,7 @@ import retrofit2.Response
 import retrofit2.http.*
 import com.guru2.memody.model.HomeDto
 import com.guru2.memody.model.MusicListResponseDto
+import com.guru2.memody.model.RecordDetailDto
 import com.guru2.memody.model.RecordPinResponseDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -79,4 +80,7 @@ interface ApiService {
 
     @GET("/map/other")
     suspend fun getOtherMap() : Response<List<RecordPinResponseDto>>
+
+    @GET("/map/{recordId}")
+    suspend fun getMapDetail(@Path("recordId") recordId : Long) : Response<RecordDetailDto>
 }

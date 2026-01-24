@@ -18,49 +18,54 @@ import kotlinx.coroutines.withContext
 
 object BitmapUtil {
 
-    suspend fun createBitmapFromView(context: Context, imageUrl: String?): Bitmap = withContext(Dispatchers.IO) {
-        // dp를 픽셀로 변환하는 함수 (이미지 둥글기 설정용)
-        fun dpToPx(dp: Int): Int = (dp * context.resources.displayMetrics.density).toInt()
+    // ★ isSelected 파라미터 추가 (기본값 false)
+    suspend fun createBitmapFromView(context: Context, imageUrl: String?, isSelected: Boolean = false): Bitmap = withContext(Dispatchers.IO) {
 
-        // 1. 이미지 다운로드 (IO 스레드)
+        // 선택되면 크기를 키움 (기본 64dp -> 선택 시 80dp)
+        val sizeDp = if (isSelected) 80 else 64
+        val imageLoadSize = if (isSelected) 200 else 150 // 이미지 해상도도 높임
+
+        fun dpToPx(dp: Int): Int = (dp * context.resources.displayMetrics.density).toInt()
+        val sizePx = dpToPx(sizeDp)
+
+        // 1. 이미지 다운로드
         val imageBitmap: Bitmap? = try {
             Glide.with(context)
                 .asBitmap()
                 .load(imageUrl)
-                // ★ 핵심: 이미지를 꽉 차게(CenterCrop) 하고, 모서리를 16dp만큼 둥글게 깎음
-                .transform(CenterCrop(), RoundedCorners(dpToPx(16)))
+                .transform(CenterCrop(), RoundedCorners(dpToPx(if(isSelected) 24 else 20))) // 둥글기도 조정
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .submit(150, 150)
+                .submit(imageLoadSize, imageLoadSize)
                 .get()
         } catch (e: Exception) {
             e.printStackTrace()
             null
         }
 
-        // 2. 뷰 생성 및 그리기 (Main 스레드)
         withContext(Dispatchers.Main) {
             val inflater = LayoutInflater.from(context)
             val view = inflater.inflate(R.layout.item_custom_marker, null)
-
+            val cardView = view.findViewById<androidx.cardview.widget.CardView>(R.id.cardView) // ID 확인 필요
             val imageView = view.findViewById<ImageView>(R.id.ivAlbumCover)
 
-            // 이미지 설정
+            // ★ 카드뷰 크기 동적 조절
+            val layoutParams = cardView.layoutParams
+            layoutParams.width = sizePx
+            layoutParams.height = sizePx
+            cardView.layoutParams = layoutParams
+            cardView.radius = dpToPx(if(isSelected) 24 else 20).toFloat() // 모서리 둥글기
+
             if (imageBitmap != null) {
                 imageView.setImageBitmap(imageBitmap)
             } else {
-                imageView.setImageDrawable(
-                    ContextCompat.getDrawable(context, R.color.gray_light)
-                )
+                imageView.setImageDrawable(ContextCompat.getDrawable(context, R.color.gray_light))
             }
 
-            // 3. 뷰 크기 측정 (Measure)
+            // 뷰 크기 측정
             val spec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
             view.measure(spec, spec)
-
-            // 위치 잡기 (Layout)
             view.layout(0, 0, view.measuredWidth, view.measuredHeight)
 
-            // 4. 비트맵 생성 (Canvas에 그리기)
             val finalBitmap = Bitmap.createBitmap(
                 view.measuredWidth,
                 view.measuredHeight,
@@ -69,7 +74,7 @@ object BitmapUtil {
             val canvas = Canvas(finalBitmap)
             view.draw(canvas)
 
-            finalBitmap // 리턴
+            finalBitmap
         }
     }
 }
