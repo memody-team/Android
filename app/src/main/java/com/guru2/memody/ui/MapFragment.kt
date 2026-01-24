@@ -33,6 +33,8 @@ import com.guru2.memody.ui.OtherPinDetailBottomSheetFragment
 import com.guru2.memody.ui.PinWriteBottomSheetFragment
 import kotlinx.coroutines.launch
 import com.guru2.memody.util.BitmapUtil
+import com.google.android.gms.maps.model.MapStyleOptions
+import android.content.res.Resources
 
 class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
@@ -94,10 +96,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
         }
 
         binding.fabAddPin.setOnClickListener launch@{
-//            val center = googleMap.cameraPosition.target
-//            PinWriteBottomSheetFragment.newInstance(
-//                myUid, myName, center.latitude, center.longitude
-//            ).show(parentFragmentManager, "PinWriteBottomSheet")
             getCurrentLocationAndThen {
                 startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
             }
@@ -108,6 +106,19 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
     override fun onMapReady(map: GoogleMap) {
         googleMap = map
+
+        try {
+            val success = googleMap.setMapStyle(
+                MapStyleOptions.loadRawResourceStyle(
+                    requireContext(), R.raw.map_style_dark
+                )
+            )
+            if (!success) {
+                Log.e("MapStyle", "Style parsing failed.")
+            }
+        } catch (e: Resources.NotFoundException) {
+            Log.e("MapStyle", "Can't find style. Error: ", e)
+        }
 
         googleMap.uiSettings.isMyLocationButtonEnabled = false
 
@@ -285,7 +296,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                 override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
                     ivMarkerImage.setImageBitmap(resource)
 
-                    // ★ [수정 포인트] BitmapUtil 객체 생성 없이 바로 호출 (object로 바꿨으므로)
                     val markerBitmap = BitmapUtil.createBitmapFromView(markerView)
 
                     val marker = googleMap.addMarker(
