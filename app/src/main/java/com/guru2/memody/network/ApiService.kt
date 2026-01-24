@@ -7,6 +7,9 @@ import retrofit2.Response
 import retrofit2.http.*
 import com.guru2.memody.model.HomeDto
 import com.guru2.memody.model.MusicListResponseDto
+import com.guru2.memody.model.RecordPinResponseDto
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 
 interface ApiService {
 
@@ -63,4 +66,14 @@ interface ApiService {
 
     @GET("/music/search")
     suspend fun searchMusic(@Query("search") search : String) : Response<List<MusicListResponseDto>>
+
+    @Multipart
+    @POST("/music/record")
+    suspend fun recordMusic(
+        @Part("request") request: RequestBody,
+        @Part images: List<MultipartBody.Part>?
+    ): Response<RecordPinResponseDto>
+
+    @GET("/map/me")
+    suspend fun getMyMap() : Response<List<RecordPinResponseDto>>
 }

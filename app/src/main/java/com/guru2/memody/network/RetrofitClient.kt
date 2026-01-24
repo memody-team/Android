@@ -22,11 +22,9 @@ object RetrofitClient {
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            // 타임아웃 설정
-            .connectTimeout(30, TimeUnit.SECONDS) // 서버 연결 시간
-            .readTimeout(30, TimeUnit.SECONDS)    // 응답 읽기 시간
-            .writeTimeout(30, TimeUnit.SECONDS)   // 요청 쓰기 시간
-
+            .connectTimeout(30, TimeUnit.SECONDS) // 연결 타임아웃 (기본 10초 -> 30초)
+            .readTimeout(30, TimeUnit.SECONDS)    // 읽기 타임아웃 (데이터 받는 시간)
+            .writeTimeout(30, TimeUnit.SECONDS)   // 쓰기 타임아웃 (데이터 보내는 시간)
             .addInterceptor(object : Interceptor {
                 override fun intercept(chain: Interceptor.Chain): OkHttpResponse {
                     var req = chain.request()
