@@ -76,4 +76,7 @@ interface ApiService {
 
     @GET("/map/me")
     suspend fun getMyMap() : Response<List<RecordPinResponseDto>>
+
+    @GET("/map/other")
+    suspend fun getOtherMap() : Response<List<RecordPinResponseDto>>
 }

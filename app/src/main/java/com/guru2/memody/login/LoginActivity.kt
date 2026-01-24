@@ -81,12 +81,10 @@ class LoginActivity : AppCompatActivity() {
                     }
 
 
-                    if (!isFinishing && !supportFragmentManager.isStateSaved) {
-                        when (resp.code()) {
-                            404 -> showEmailErrorPopup()      // 이메일이 회원 DB에 없음
-                            401 -> showPasswordErrorPopup()   // 이메일은 존재하지만 비밀번호 틀림
-                            else -> showPasswordErrorPopup()  // 그 외도 비밀번호 오류 팝업으로 통일
-                        }
+                    when (resp.code()) {
+                        404 -> showEmailErrorPopup()      // 이메일이 회원 DB에 없음
+                        401 -> showPasswordErrorPopup()   // 이메일은 존재하지만 비밀번호 틀림
+                        else -> showPasswordErrorPopup()  // 그 외도 비밀번호 오류 팝업으로 통일
                     }
 
 

@@ -3,38 +3,31 @@ package com.guru2.memody.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
+import android.content.res.Resources
+import android.graphics.Color
 import android.os.Bundle
-import com.bumptech.glide.request.transition.Transition
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.ImageView
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
-import androidx.core.location.LocationManagerCompat.getCurrentLocation
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.bumptech.glide.Glide
-import com.bumptech.glide.request.target.CustomTarget
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.*
 import com.google.android.gms.maps.model.*
 import com.guru2.memody.R
-import com.guru2.memody.data.DatabaseProvider
-import com.guru2.memody.data.PinEntity
 import com.guru2.memody.databinding.FragmentMapBinding
 import com.guru2.memody.model.RecordPinResponseDto
 import com.guru2.memody.network.RetrofitClient
 import com.guru2.memody.record.MusicSearchActivity
-import com.guru2.memody.ui.OtherPinDetailBottomSheetFragment
-import com.guru2.memody.ui.PinWriteBottomSheetFragment
+import com.guru2.memody.util.BitmapUtil // 작성한 유틸 import 필수
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
-import com.guru2.memody.util.BitmapUtil
-import com.google.android.gms.maps.model.MapStyleOptions
-import android.content.res.Resources
 
 class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
@@ -46,47 +39,41 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
     private var _binding: FragmentMapBinding? = null
     private val binding get() = _binding!!
 
-    private val markers = mutableListOf<Marker>()
-
-    private val myUid = "user_me"
-    private val myName = "임"
-
-    private var mode: Mode = Mode.MY
+    // 현재 모드 (내 핀 / 다른 유저 핀)
+    private var currentMode: Mode = Mode.MY
     enum class Mode { MY, OTHER }
 
+    private var markerLoadingJob: Job? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMapBinding.bind(view)
 
-        lifecycleScope.launch {
-            val pinList = getMyPins()
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireContext())
 
-            if(pinList != null){
-                Log.d("MapSuccess", "핀 개수 ${pinList.size}")
-                addMarkersToMap(pinList)
-            } else {
-                Toast.makeText(requireContext(), "데이터를 불러오지 못했습니다.", Toast.LENGTH_SHORT).show()
+        // 지도 객체 가져오기
+        val mapFragment = childFragmentManager.findFragmentById(R.id.mapFragment) as SupportMapFragment
+        mapFragment.getMapAsync(this)
+
+        // 1. 내 핀 버튼 리스너
+        binding.btnMyPin.setOnClickListener {
+            if (currentMode != Mode.MY) {
+                currentMode = Mode.MY
+                updateTabStyle(isMyPin = true)
+                fetchAndShowPins()
             }
         }
 
-        fusedLocationClient =
-            LocationServices.getFusedLocationProviderClient(requireContext())
-
-        val mapFragment =
-            childFragmentManager.findFragmentById(R.id.mapFragment) as SupportMapFragment
-        mapFragment.getMapAsync(this)
-
-        binding.btnMyPin.setOnClickListener {
-            mode = Mode.MY
-            applyModeUI()
-            refreshPins()
-        }
-
+        // 2. 다른 유저 핀 버튼 리스너
         binding.btnOtherPin.setOnClickListener {
-            mode = Mode.OTHER
-            applyModeUI()
-            refreshPins()
+            if (currentMode != Mode.OTHER) {
+                currentMode = Mode.OTHER
+                updateTabStyle(isMyPin = false)
+                fetchAndShowPins()
+            }
         }
 
+        // 3. 내 위치로 이동 버튼
         binding.btnMyLocation.setOnClickListener {
             if (hasLocationPermission()) {
                 moveToMyLocation()
@@ -95,7 +82,8 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             }
         }
 
-        binding.fabAddPin.setOnClickListener launch@{
+        // 4. 핀 추가 버튼 (글쓰기 화면 이동)
+        binding.fabAddPin.setOnClickListener {
             getCurrentLocationAndThen {
                 startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
             }
@@ -107,15 +95,12 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
     override fun onMapReady(map: GoogleMap) {
         googleMap = map
 
+        // ★ 지도 스타일 적용 (다크 모드)
         try {
             val success = googleMap.setMapStyle(
-                MapStyleOptions.loadRawResourceStyle(
-                    requireContext(), R.raw.map_style_dark
-                )
+                MapStyleOptions.loadRawResourceStyle(requireContext(), R.raw.map_style_dark)
             )
-            if (!success) {
-                Log.e("MapStyle", "Style parsing failed.")
-            }
+            if (!success) Log.e("MapStyle", "Style parsing failed.")
         } catch (e: Resources.NotFoundException) {
             Log.e("MapStyle", "Can't find style. Error: ", e)
         }
@@ -129,123 +114,156 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             requestLocationPermission()
         }
 
+        // 지도 빈 곳 클릭 시 오버레이 숨기기 (내 핀 모드일 때만)
         googleMap.setOnMapClickListener {
-            if (mode == Mode.MY) {
+            if (currentMode == Mode.MY) {
                 binding.pinOverlay.root.visibility = View.GONE
             }
         }
 
-        refreshPins()
+        // 마커 클릭 리스너
+        googleMap.setOnMarkerClickListener { marker ->
+            val pin = marker.tag as? RecordPinResponseDto ?: return@setOnMarkerClickListener false
+
+            if (currentMode == Mode.MY) {
+                // 내 핀이면 상세 오버레이 띄우기 (구현 필요 시 추가)
+                // showPinOverlay(pin)
+                true
+            } else {
+                // 다른 유저 핀이면 바텀시트 띄우기
+                // OtherPinDetailBottomSheetFragment.newInstance(pin.recordId).show(...)
+                true
+            }
+        }
+
+        // 지도 준비되면 데이터 로딩 시작
+        fetchAndShowPins()
+    }
+
+    // 핀 데이터 가져와서 보여주기 (통합 함수)
+    private fun fetchAndShowPins() {
+        googleMap.clear() // 기존 마커 삭제
+
+        lifecycleScope.launch {
+            try {
+                val pinList = if (currentMode == Mode.MY) {
+                    getMyPins()
+                } else {
+                    getOtherUserPins()
+                }
+
+                if (!pinList.isNullOrEmpty()) {
+                    Log.d("MapSuccess", "${currentMode} 핀 개수: ${pinList.size}")
+                    addMarkersToMap(pinList)
+                } else {
+                    Toast.makeText(requireContext(), "표시할 핀이 없습니다.", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Log.e("MapError", "데이터 로드 실패", e)
+            }
+        }
+    }
+
+    // 내 핀 API 호출
+    private suspend fun getMyPins(): List<RecordPinResponseDto>? {
+        return try {
+            val response = RetrofitClient.instance.getMyMap()
+            if (response.isSuccessful) response.body() else null
+        } catch (e: Exception) {
+            Log.e("MapError", "MyPins Network fail", e)
+            null
+        }
+    }
+
+    // 다른 유저 핀 API 호출
+    private suspend fun getOtherUserPins(): List<RecordPinResponseDto>? {
+        return try {
+            val response = RetrofitClient.instance.getOtherMap()
+            if (response.isSuccessful) response.body() else null
+        } catch (e: Exception) {
+            Log.e("MapError", "OtherPins Network fail", e)
+            null
+        }
+    }
+
+    // 지도에 커스텀 마커 찍기 (BitmapUtil 사용)
+    private fun addMarkersToMap(pinList: List<RecordPinResponseDto>) {
+        markerLoadingJob?.cancel()
+
+        markerLoadingJob = lifecycleScope.launch {
+            val deferredMarkers = pinList.map { pin ->
+                async {
+                    // BitmapUtil을 통해 커스텀 마커 비트맵 생성
+                    val bitmap = BitmapUtil.createBitmapFromView(requireContext(), pin.thumbnailUrl)
+                    Pair(pin, bitmap)
+                }
+            }
+
+            val loadedMarkers = deferredMarkers.awaitAll()
+
+            loadedMarkers.forEach { (pin, bitmap) ->
+                val marker = googleMap.addMarker(
+                    MarkerOptions()
+                        .position(LatLng(pin.latitude, pin.longitude))
+                        .title(pin.recordId.toString()) // 혹은 pin.musicName
+                        .icon(BitmapDescriptorFactory.fromBitmap(bitmap))
+                )
+                marker?.tag = pin
+            }
+        }
+    }
+
+    private fun updateTabStyle(isMyPin: Boolean) {
+        if (isMyPin) {
+            binding.btnMyPin.setBackgroundResource(R.drawable.bg_tab_selected)
+            binding.btnMyPin.setTextColor(Color.WHITE)
+            binding.btnOtherPin.setBackgroundResource(R.drawable.bg_tab_unselected)
+            binding.btnOtherPin.setTextColor(Color.parseColor("#8E8E93"))
+        } else {
+            binding.btnOtherPin.setBackgroundResource(R.drawable.bg_tab_selected)
+            binding.btnOtherPin.setTextColor(Color.WHITE)
+            binding.btnMyPin.setBackgroundResource(R.drawable.bg_tab_unselected)
+            binding.btnMyPin.setTextColor(Color.parseColor("#8E8E93"))
+        }
+        applyModeUI()
+    }
+
+    private fun applyModeUI() {
+        if (currentMode == Mode.MY) {
+            binding.btnMyLocation.visibility = View.VISIBLE
+            binding.fabAddPin.visibility = View.VISIBLE
+        } else {
+            binding.btnMyLocation.visibility = View.GONE
+            binding.fabAddPin.visibility = View.GONE
+        }
+
     }
 
     private fun moveToMyLocation() {
         if (!hasLocationPermission()) return
-
         fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-            location ?: return@addOnSuccessListener
-
-            val myLatLng = LatLng(location.latitude, location.longitude)
-
-            googleMap.animateCamera(
-                CameraUpdateFactory.newLatLngZoom(myLatLng, 16f)
-            )
-
-            googleMap.addMarker(
-                MarkerOptions()
-                    .position(myLatLng)
-                    .title("내 위치")
-            )
-        }
-    }
-
-    private fun refreshPins() {
-        lifecycleScope.launch {
-            val dao = DatabaseProvider.get(requireContext()).pinDao()
-            renderPins(dao.getAllPinsOnce())
-        }
-    }
-
-    private fun renderPins(pins: List<PinEntity>) {
-        markers.forEach { it.remove() }
-        markers.clear()
-
-        val filtered = if (mode == Mode.MY) {
-            pins.filter { it.ownerUserId == myUid }
-        } else {
-            pins.filter { it.ownerUserId != myUid }
-        }
-
-        filtered.forEach { pin ->
-            val marker = googleMap.addMarker(
-                MarkerOptions()
-                    .position(LatLng(pin.lat, pin.lng))
-            )
-
-            marker?.tag = pin
-            marker?.let { markers.add(it) }
-        }
-
-        googleMap.setOnMarkerClickListener { marker ->
-            val pin = marker.tag as? PinEntity ?: return@setOnMarkerClickListener false
-
-            if (mode == Mode.MY) {
-                showPinOverlay(pin)
-            } else {
-                OtherPinDetailBottomSheetFragment
-                    .newInstance(pin.id)
-                    .show(parentFragmentManager, "OtherPinDetail")
+            location?.let {
+                val myLatLng = LatLng(it.latitude, it.longitude)
+                googleMap.animateCamera(CameraUpdateFactory.newLatLngZoom(myLatLng, 16f))
             }
-            true
         }
-    }
-
-    private fun applyModeUI() {
-        if (mode == Mode.MY) {
-            binding.btnMyLocation.visibility = View.VISIBLE
-            binding.fabAddPin.visibility = View.VISIBLE
-            binding.otherListOverlay.visibility = View.GONE
-        } else {
-            binding.btnMyLocation.visibility = View.GONE
-            binding.fabAddPin.visibility = View.GONE
-            binding.otherListOverlay.visibility = View.VISIBLE
-        }
-    }
-
-    private fun showPinOverlay(pin: PinEntity) {
-        binding.pinOverlay.root.visibility = View.VISIBLE
     }
 
     private fun hasLocationPermission(): Boolean {
         return ActivityCompat.checkSelfPermission(
-            requireContext(),
-            Manifest.permission.ACCESS_FINE_LOCATION
+            requireContext(), Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun requestLocationPermission() {
-        requestPermissions(
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
-            LOCATION_PERMISSION_REQUEST
-        )
+        requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), LOCATION_PERMISSION_REQUEST)
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        if (requestCode == LOCATION_PERMISSION_REQUEST &&
-            grantResults.isNotEmpty() &&
-            grantResults[0] == PackageManager.PERMISSION_GRANTED
-        ) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode == LOCATION_PERMISSION_REQUEST && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             googleMap.isMyLocationEnabled = true
             moveToMyLocation()
         }
-    }
-
-    override fun onDestroyView() {
-        _binding = null
-        super.onDestroyView()
     }
 
     private fun getCurrentLocationAndThen(onDone: () -> Unit) {
@@ -253,71 +271,12 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             requestLocationPermission()
             return
         }
-
-        fusedLocationClient.lastLocation
-            .addOnSuccessListener { location ->
-                if (location != null) {
-                    Log.d("GPS", "위도=${location.latitude}, 경도=${location.longitude}")
-                }
-                onDone()
-            }
-            .addOnFailureListener {
-                onDone()
-            }
+        fusedLocationClient.lastLocation.addOnSuccessListener { onDone() }
+            .addOnFailureListener { onDone() }
     }
 
-    suspend fun getMyPins(): List<RecordPinResponseDto>? {
-        return try {
-            val api = RetrofitClient.instance
-            val response = api.getMyMap()
-
-            if (response.isSuccessful) {
-                response.body()
-            } else {
-                Log.e("MapError", "Response fail: ${response.code()}")
-                null
-            }
-        } catch (e: Exception) {
-            Log.e("MapError", "Network fail", e)
-            null
-        }
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
-
-    private fun addCustomMarker(pinData: RecordPinResponseDto) {
-
-        val markerView = LayoutInflater.from(requireContext()).inflate(R.layout.item_custom_marker, null)
-        val ivMarkerImage = markerView.findViewById<ImageView>(R.id.iv_marker_image)
-
-        Glide.with(this)
-            .asBitmap()
-            .load(pinData.thumbnailUrl)
-            .override(100, 100)
-            .into(object : CustomTarget<Bitmap>() {
-                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                    ivMarkerImage.setImageBitmap(resource)
-
-                    val markerBitmap = BitmapUtil.createBitmapFromView(markerView)
-
-                    val marker = googleMap.addMarker(
-                        MarkerOptions()
-                            .position(LatLng(pinData.latitude, pinData.longitude))
-                            .icon(BitmapDescriptorFactory.fromBitmap(markerBitmap))
-                            .title(pinData.recordId.toString())
-                    )
-
-                    marker?.tag = pinData
-                }
-
-                override fun onLoadCleared(placeholder: Drawable?) {}
-            })
-    }
-
-    private fun addMarkersToMap(pinList: List<RecordPinResponseDto>) {
-        pinList.forEach { pin ->
-            addCustomMarker(pin)
-        }
-    }
-
-
 }
-
