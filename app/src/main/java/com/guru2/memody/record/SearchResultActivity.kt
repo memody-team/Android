@@ -33,10 +33,19 @@ class SearchResultActivity : AppCompatActivity() {
 
         val songList = musicList.map {
             Song(
+                musicId = it.musicId,
                 title = it.name,
                 artist = it.artist,
                 imageUrl = it.thumbnailUrl
             )
+        }
+
+        btnBack.setOnClickListener {
+            finish()
+        }
+
+        btnClear.setOnClickListener {
+            finish()
         }
 
         rvSearchResults.layoutManager = LinearLayoutManager(this)
@@ -45,6 +54,7 @@ class SearchResultActivity : AppCompatActivity() {
 
             val intent = Intent(this, MusicPinActivity::class.java)
 
+            intent.putExtra("MUSIC_ID", selectedSong.musicId)
             intent.putExtra("SONG_TITLE", selectedSong.title)
             intent.putExtra("SONG_ARTIST", selectedSong.artist)
             intent.putExtra("SONG_IMAGE", selectedSong.imageUrl)
@@ -54,6 +64,7 @@ class SearchResultActivity : AppCompatActivity() {
     }
 
     data class Song(
+        val musicId: Long,
         val title: String,
         val artist: String,
         val imageUrl: String?
@@ -93,4 +104,5 @@ class SearchResultActivity : AppCompatActivity() {
 
         override fun getItemCount() = songList.size
     }
+
 }

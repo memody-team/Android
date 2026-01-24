@@ -7,6 +7,7 @@ import okhttp3.Response as OkHttpResponse
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
+import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
@@ -21,6 +22,9 @@ object RetrofitClient {
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS) // 연결 타임아웃 (기본 10초 -> 30초)
+            .readTimeout(30, TimeUnit.SECONDS)    // 읽기 타임아웃 (데이터 받는 시간)
+            .writeTimeout(30, TimeUnit.SECONDS)   // 쓰기 타임아웃 (데이터 보내는 시간)
             .addInterceptor(object : Interceptor {
                 override fun intercept(chain: Interceptor.Chain): OkHttpResponse {
                     var req = chain.request()

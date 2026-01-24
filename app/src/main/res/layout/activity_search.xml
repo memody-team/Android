@@ -8,18 +8,17 @@
     android:background="#121217"
     android:id="@+id/music_search">
 
-    <ImageButton
-    android:id="@+id/btn_back"
-    android:layout_width="48dp"
-    android:layout_height="48dp"
-    android:padding="12dp"
-    android:src="@drawable/chevron_left"
-    app:tint="#FFFFFF"
-    android:layout_marginTop="8dp"
-    android:layout_marginStart="8dp"
-    app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintTop_toTopOf="parent"
-    android:contentDescription="뒤로가기" />
+    <ImageView
+        android:id="@+id/btn_back"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="12dp"
+        android:src="@drawable/chevron_left"
+        app:tint="#FFFFFF"
+        android:layout_marginTop="8dp"
+        android:layout_marginStart="8dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
         android:id="@+id/tv_title"
