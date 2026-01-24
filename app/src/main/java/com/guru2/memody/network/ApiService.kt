@@ -6,6 +6,7 @@ import com.guru2.memody.model.UserIdResponse
 import retrofit2.Response
 import retrofit2.http.*
 import com.guru2.memody.model.HomeDto
+import com.guru2.memody.model.LikeDto
 import com.guru2.memody.model.MusicListResponseDto
 import com.guru2.memody.model.RecordDetailDto
 import com.guru2.memody.model.RecordPinResponseDto
@@ -83,4 +84,10 @@ interface ApiService {
 
     @GET("/map/{recordId}")
     suspend fun getMapDetail(@Path("recordId") recordId : Long) : Response<RecordDetailDto>
+
+    @DELETE("/map/{recordId}")
+    suspend fun deleteRecord(@Path("recordId") recordId : Long) : Response<Unit>
+
+    @PATCH("/community/{recordId}/like")
+    suspend fun likeRecord(@Path("recordId") recordId : Long) : Response<LikeDto>
 }

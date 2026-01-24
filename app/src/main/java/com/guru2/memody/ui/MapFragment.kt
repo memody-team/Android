@@ -5,11 +5,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.fragment.app.Fragment
@@ -22,6 +24,7 @@ import com.google.android.gms.maps.*
 import com.google.android.gms.maps.model.*
 import com.guru2.memody.R
 import com.guru2.memody.databinding.FragmentMapBinding
+import com.guru2.memody.model.LikeDto
 import com.guru2.memody.model.RecordDetailDto
 import com.guru2.memody.model.RecordPinResponseDto
 import com.guru2.memody.network.RetrofitClient
@@ -49,10 +52,14 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
     private var markerLoadingJob: Job? = null
     private val activeMarkers = mutableListOf<Marker>()
     private var selectedMarker: Marker? = null
+    private lateinit var actionIcon: ImageView
+
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMapBinding.bind(view)
+
+        actionIcon = binding.pinOverlay.ivActionIcon
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireContext())
 
@@ -66,6 +73,9 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                 currentMode = Mode.MY
                 updateTabStyle(isMyPin = true)
                 fetchAndShowPins()
+                resetMapState()
+                actionIcon.setImageResource(android.R.drawable.ic_menu_delete)
+                actionIcon.setColorFilter(Color.parseColor("#BDBDBD")) // 회색
             }
         }
 
@@ -75,6 +85,8 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                 currentMode = Mode.OTHER
                 updateTabStyle(isMyPin = false)
                 fetchAndShowPins()
+                resetMapState()
+                actionIcon.setImageResource(R.drawable.ic_emotion)
             }
         }
 
@@ -89,7 +101,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
         binding.fabAddPin.setOnClickListener {
             if (currentMode == Mode.MY) {
-                // [내 핀 모드] -> 글쓰기 화면으로 이동 (기존 로직)
                 getCurrentLocationAndThen {
                     startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
                 }
@@ -219,7 +230,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                         marker.setIcon(BitmapDescriptorFactory.fromBitmap(originalBitmap))
                         marker.zIndex = 0.0f
                     } catch (e: Exception) {
-                        // 마커가 이미 제거되었을 경우 무시
                     }
                 }
             }
@@ -282,38 +292,134 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
         binding.pinOverlay.tvContent.text = detail.content
         binding.pinOverlay.tvDate.text = detail.recordDate
 
-        // ★ [핵심] 사진이 있으면 보여주고, 없으면 아예 숨김 (회색 네모 방지)
-        if (!detail.thumbnail.isNullOrBlank()) {
+        // 이미지 컨테이너 초기화
+        val container = binding.pinOverlay.imageContainer
+        if (container.childCount > 1) {
+            container.removeViews(1, container.childCount - 1)
+        }
+
+        // 이미지 로드 로직
+        val hasThumbnail = !detail.thumbnail.isNullOrBlank()
+        val hasImages = !detail.imageUrls.isNullOrEmpty()
+
+        if (hasThumbnail || hasImages) {
             binding.pinOverlay.scrollImages.visibility = View.VISIBLE
+            // 패딩 조절 코드 삭제함 (XML에서 처리)
 
-            // 패딩 복구 (사진 있을 때 텍스트 위치)
-            binding.pinOverlay.contentContainer.setPadding(0, dpToPx(50), 0, dpToPx(40))
+            // A. 앨범 아트
+            if (hasThumbnail) {
+                binding.pinOverlay.ivAlbumArt.visibility = View.VISIBLE
+                Glide.with(this).load(detail.thumbnail).centerCrop().into(binding.pinOverlay.ivAlbumArt)
+            } else {
+                binding.pinOverlay.ivAlbumArt.visibility = View.GONE
+            }
 
-            Glide.with(this)
-                .load(detail.thumbnail)
-                .centerCrop()
-                .into(binding.pinOverlay.ivAlbumArt)
+            // B. 추가 이미지
+            detail.imageUrls?.forEach { relativePath ->
+                val view = layoutInflater.inflate(R.layout.item_overlay_image, container, false)
+                val iv = view.findViewById<ImageView>(R.id.ivImage)
 
-            // (서브 이미지가 있다면 로드, 없으면 GONE 처리 등 추가 가능)
+                // URL 처리
+                val fullUrl = if (relativePath.startsWith("http")) relativePath
+                else "${RetrofitClient.BASE_URL}${relativePath.removePrefix("/")}"
+
+                Glide.with(this).load(fullUrl).centerCrop()
+                    .placeholder(R.color.gray_light).error(R.color.gray_light).into(iv)
+                container.addView(view)
+            }
+
+            // 첫 번째 카드(앨범아트) visibility 처리
+            val firstCard = container.getChildAt(0)
+            firstCard.visibility = if(hasThumbnail) View.VISIBLE else View.GONE
 
         } else {
-            // 사진 없음 -> 스크롤뷰 숨김!
             binding.pinOverlay.scrollImages.visibility = View.GONE
-
-            // 사진이 없으니 텍스트 위쪽 여백을 줄여서 자연스럽게 만듦
-            binding.pinOverlay.contentContainer.setPadding(0, dpToPx(24), 0, dpToPx(40))
         }
-        // 버튼 리스너 (기능 구현은 나중에)
+
+        // 뮤직 앱 버튼 리스너
         binding.pinOverlay.btnSpotify.setOnClickListener {
-            Toast.makeText(requireContext(), "스포티파이 연결", Toast.LENGTH_SHORT).show()
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.spotifyUrl))
+            startActivity(intent)
         }
-
         binding.pinOverlay.btnAppleMusic.setOnClickListener {
-            Toast.makeText(requireContext(), "애플뮤직 연결", Toast.LENGTH_SHORT).show()
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.itunesUrl))
+            startActivity(intent)
         }
 
-        binding.pinOverlay.btnDelete.setOnClickListener {
-            Toast.makeText(requireContext(), "기록 삭제 기능", Toast.LENGTH_SHORT).show()
+        // ★★★ [핵심 수정] 버튼 설정 로직 (리스너 밖으로 꺼냄) ★★★
+        val actionBtn = binding.pinOverlay.btnDelete
+        val actionIcon = binding.pinOverlay.ivActionIcon // ivActionIcon 참조
+
+        // 기존 리스너 제거 (중복 방지)
+        actionBtn.setOnClickListener(null)
+
+        if (currentMode == Mode.MY) {
+            // [내 핀] 쓰레기통 아이콘 & 회색
+            actionIcon.setImageResource(android.R.drawable.ic_menu_delete)
+            actionIcon.setColorFilter(Color.parseColor("#BDBDBD"))
+
+            // 삭제 기능 연결
+            actionBtn.setOnClickListener {
+                lifecycleScope.launch {
+                    try {
+                        val response = RetrofitClient.instance.deleteRecord(detail.recordId)
+                        if (response.isSuccessful) {
+                            Toast.makeText(requireContext(), "기록 삭제 완료", Toast.LENGTH_SHORT).show()
+                            resetMapState()
+                            fetchAndShowPins()
+                        } else {
+                            Toast.makeText(requireContext(), "삭제 실패", Toast.LENGTH_SHORT).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "오류 발생", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+
+        } else {
+            // [남의 핀] 스마일 아이콘 설정
+            actionIcon.setImageResource(R.drawable.ic_emotion)
+
+            // ★★★ 핵심 함수: 좋아요 상태에 따라 배경 갈아끼우기 ★★★
+            fun updateLikeUI(isLiked: Boolean) {
+                if (isLiked) {
+                    // 좋아요 상태: 배경을 핑크색으로, 아이콘은 흰색
+                    actionBtn.setBackgroundResource(R.drawable.bg_btn_circle_pink)
+                    actionIcon.setColorFilter(Color.WHITE)
+                } else {
+                    // 기본 상태: 배경을 회색으로, 아이콘은 흰색
+                    actionBtn.setBackgroundResource(R.drawable.bg_btn_circle)
+                    actionIcon.setColorFilter(Color.WHITE)
+                }
+            }
+
+            // 1. 처음 화면 띄울 때 상태 반영
+            updateLikeUI(detail.liked)
+
+            // 2. 버튼 클릭 리스너
+            actionBtn.setOnClickListener {
+                lifecycleScope.launch {
+                    try {
+                        val response = RetrofitClient.instance.likeRecord(detail.recordId)
+                        if (response.isSuccessful) {
+                            val likeData = response.body()
+                            if (likeData != null) {
+                                // 3. 응답 결과에 따라 UI 즉시 업데이트
+                                updateLikeUI(likeData.like)
+
+                                // 토스트 메시지
+                                if (likeData.like) {
+                                    Toast.makeText(requireContext(), "좋아요를 남겼습니다. ❤️", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(requireContext(), "좋아요 취소", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "다시 시도해주세요.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
         }
     }
 

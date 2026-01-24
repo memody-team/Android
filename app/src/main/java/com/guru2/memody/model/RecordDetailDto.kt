@@ -1,6 +1,7 @@
 package com.guru2.memody.model
 
 data class RecordDetailDto (
+    val recordId : Long,
     val title : String,
     val artist : String,
     val content : String,
