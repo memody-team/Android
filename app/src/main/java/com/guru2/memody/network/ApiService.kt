@@ -1,5 +1,7 @@
 package com.guru2.memody.network
 
+import com.guru2.memody.model.CommunityDto
+import com.guru2.memody.model.CommunityResponseDto
 import com.guru2.memody.model.LoginRequest
 import com.guru2.memody.model.SignupRequest
 import com.guru2.memody.model.UserIdResponse
@@ -90,4 +92,7 @@ interface ApiService {
 
     @PATCH("/community/{recordId}/like")
     suspend fun likeRecord(@Path("recordId") recordId : Long) : Response<LikeDto>
+
+    @GET("/community")
+    suspend fun getCommunity() : Response<List<CommunityDto>>
 }
