@@ -92,7 +92,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             }
         }
 
-        // 3. 내 위치로 이동 버튼
         binding.btnMyLocation.setOnClickListener {
             if (hasLocationPermission()) {
                 moveToMyLocation()
