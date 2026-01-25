@@ -136,6 +136,8 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
 
             val nickname = et.text?.toString().orEmpty().trim()
 
+            vm.nickname.value = nickname            // 닉네임 저장
+
             // signup에서 저장한 값은 savedStateHandle이 아니라 ViewModel에서 꺼내야 함
             val email = vm.email.value.orEmpty().trim()
             val password = vm.password.value.orEmpty()

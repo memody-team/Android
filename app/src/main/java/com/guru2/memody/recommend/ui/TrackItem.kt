@@ -1,4 +1,4 @@
-package com.example.memody.recommend
+package com.example.memody.recommend.ui
 
 data class TrackItem(
     val title: String,
