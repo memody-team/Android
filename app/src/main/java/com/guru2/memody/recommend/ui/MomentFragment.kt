@@ -24,7 +24,7 @@ class MomentFragment : Fragment(R.layout.fragment_onboarding_choice) {
 
         val ivBack = view.findViewById<ImageView>(R.id.ivBack)
         val btnNext = view.findViewById<TextView>(R.id.btnNext)
-        val chipGroup = view.findViewById<ChipGroup>(R.id.chipGroupMoment)
+        val chipGroup = view.findViewById<ChipGroup>(R.id.chipGroup)
 
         // 다음 버튼 초기 비활성
         setNextEnabled(btnNext, false)
