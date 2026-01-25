@@ -107,9 +107,11 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                     startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
                 }
             } else {
+
+                binding.fabAddPin.visibility = View.GONE
                 parentFragmentManager.beginTransaction()
-                    .replace(R.id.rootMap, CommunityFragment()) // ★ MainActivity의 컨테이너 ID 확인 필요
-                    .addToBackStack(null) // 뒤로가기 누르면 지도 화면으로 돌아오게 함
+                    .replace(R.id.rootMap, CommunityFragment())
+                    .addToBackStack(null) // 뒤로가기 누르면 지도 화면으로
                     .commit()
             }
         }
@@ -150,7 +152,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                 try {
                     val response = RetrofitClient.instance.getMapDetail(pinSimpleData.recordId)
 
-                    // ★★★ [수정 1] 뷰가 살아있는지 체크 (죽었으면 중단)
                     if (_binding == null) return@launch
 
                     if (response.isSuccessful && response.body() != null) {
@@ -343,10 +344,12 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
         // 뮤직 앱 버튼 리스너
         binding.pinOverlay.btnSpotify.setOnClickListener {
+            Toast.makeText(requireContext(), "스포티파이로 이동합니다.", Toast.LENGTH_SHORT).show()
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.spotifyUrl))
             startActivity(intent)
         }
         binding.pinOverlay.btnAppleMusic.setOnClickListener {
+            Toast.makeText(requireContext(), "애플 뮤직으로 이동합니다.", Toast.LENGTH_SHORT).show()
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.itunesUrl))
             startActivity(intent)
         }
@@ -386,7 +389,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             actionIcon.setImageResource(R.drawable.ic_emotion)
 
             fun updateLikeUI(isLiked: Boolean) {
-                // ★★★ 체크! (바인딩이나 컨텍스트가 죽었으면 UI 업데이트 안함)
                 if (_binding == null || context == null) return
 
                 if (isLiked) {

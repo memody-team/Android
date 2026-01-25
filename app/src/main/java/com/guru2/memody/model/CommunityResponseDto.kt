@@ -11,5 +11,6 @@ data class CommunityResponseDto (
     val appleMusicUrl : String,
     val spotifyUrl : String,
     val recordDate : String,
-    val likeCount : Int
+    val likeCount : Int,
+    val isLiked : Boolean
 )

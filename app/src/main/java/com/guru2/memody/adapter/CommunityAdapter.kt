@@ -13,8 +13,6 @@ class CommunityAdapter(private val userList: List<CommunityDto>) :
     inner class UserViewHolder(val binding: ItemCommunityUserBinding) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(user: CommunityDto) {
-            // 1. 닉네임 null 처리 (앱 죽는 원인 해결)
-            // user.username이 null이면 "알 수 없음"을 넣음
             val safeNickname = user.nickname ?: "알 수 없음"
 
             // 2. 텍스트 설정
