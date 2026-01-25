@@ -21,7 +21,9 @@ class HomeActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // ✅ 1. 앱 처음 켜졌을 때: 홈 프래그먼트만 생성해서 보여줌
+
+        // 최초 홈 화면
+
         if (savedInstanceState == null) {
             homeFragment = HomeFragment()
             supportFragmentManager.beginTransaction()
@@ -29,7 +31,9 @@ class HomeActivity : AppCompatActivity() {
                 .commit()
         }
 
-        // ✅ 2. 탭 누를 때마다: show / hide 로직 실행
+
+        // 바텀 네비 → replace만 사용
+
         binding.bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> {

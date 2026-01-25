@@ -1,109 +1,95 @@
 package com.guru2.memody.recommend.ui
 
-import android.content.res.ColorStateList
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
-import com.guru2.memody.R
-import com.guru2.memody.databinding.FragmentOnboardingChoiceBinding
 import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.guru2.memody.R
 
-class MomentFragment : Fragment() {
+class MomentFragment : Fragment(R.layout.fragment_home_moment) {
 
-    private var _binding: FragmentOnboardingChoiceBinding? = null
-    private val binding get() = _binding!!
-
-    private val titleText = "지금 어떤 순간에 음악이 필요하신가요?"
-    private val options = listOf(
-        "출근중", "퇴근중", "산책중", "운동중",
-        "공부중", "쉬는 시간", "집중하고 싶을 때",
-        "잠들기 전"
+    private val moments = listOf(
+        "출근 중", "등교 중", "산책 중",
+        "운동 중", "쉬는 시간", "잠들기 전",
+        "공부 중"
     )
-
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentOnboardingChoiceBinding.inflate(inflater, container, false)
-        return binding.root
-    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // ✅ 질문 세팅
-        binding.tvTitle.text = titleText
-        binding.tvSub.text = "지금 어떤 순간에 음악이 필요하신가요?\n필요한 순간을 선택해주세요."
+        val ivBack = view.findViewById<ImageView>(R.id.ivBack)
+        val btnNext = view.findViewById<TextView>(R.id.btnNext)
+        val chipGroup = view.findViewById<ChipGroup>(R.id.chipGroupMoment)
 
-        // ✅ ChipGroup 초기화
-        binding.chipGroup.removeAllViews()
+        // 다음 버튼 초기 비활성
+        setNextEnabled(btnNext, false)
 
-        // ✅ Moment는 1개 선택
-        binding.chipGroup.isSingleSelection = true
-        binding.chipGroup.isSelectionRequired = true
+        ivBack.setOnClickListener {
+            requireActivity().finish()
+        }
 
-        // ✅ selector 컬러 가져오기
-        val chipBackground = ContextCompat.getColorStateList(requireContext(), R.color.chip_bg_selector)
-        val chipTextColor = ContextCompat.getColorStateList(requireContext(), R.color.chip_text_selector)
+        // ChipGroup 설정 (중요)
+        chipGroup.isSingleSelection = true
+        chipGroup.isSelectionRequired = false
+        chipGroup.clearCheck()
+        chipGroup.removeAllViews()
 
-        // ✅ 테두리는 고정 회색
-        val chipStrokeColor = ColorStateList.valueOf(
-            ContextCompat.getColor(requireContext(), R.color.chip_stroke)
-        )
+        val chipBg =
+            ContextCompat.getColorStateList(requireContext(), R.color.chip_bg_selector)
+        val chipText =
+            ContextCompat.getColorStateList(requireContext(), R.color.chip_text_selector)
 
-        options.forEach { text ->
+        // Chip 생성
+        moments.forEach { text ->
             val chip = Chip(requireContext()).apply {
+                id = View.generateViewId()   // ★ 필수
                 this.text = text
-
                 isCheckable = true
                 isCheckedIconVisible = false
 
-                // 크기/패딩
+                chipBackgroundColor = chipBg
+                setTextColor(chipText)
+
+                // 내부 여백 (상하 6 / 좌우 16)
+                chipStartPadding = resources.getDimension(R.dimen.chip_padding_16)
+                chipEndPadding = resources.getDimension(R.dimen.chip_padding_16)
                 minHeight = resources.getDimensionPixelSize(R.dimen.chip_height_44)
-                chipStartPadding = resources.getDimension(R.dimen.chip_padding_18)
-                chipEndPadding = resources.getDimension(R.dimen.chip_padding_18)
+
                 textSize = 14f
-
-                // 선택/비선택 색상 적용
-                chipBackgroundColor = chipBackground
-                setTextColor(chipTextColor)
-
-                // 테두리
-                chipStrokeWidth = 1f
-                this.chipStrokeColor = chipStrokeColor
-
-                isClickable = true
-                isFocusable = true
             }
 
-            binding.chipGroup.addView(chip)
+            chipGroup.addView(chip)
         }
 
-        // ✅ 다음 버튼 비활성화 시작
-        setNextButtonEnabled(false)
-
-        // ✅ 칩 선택되면 버튼 활성화
-        binding.chipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
-            setNextButtonEnabled(checkedIds.isNotEmpty())
+        // ★ 이 리스너가 핵심: 색 변경 + 버튼 활성화
+        chipGroup.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (checkedIds.isEmpty()) {
+                setNextEnabled(btnNext, false)
+            } else {
+                setNextEnabled(btnNext, true)
+            }
         }
 
-        // ✅ 다음 버튼 클릭 → 다음 화면 이동
-        binding.btnNext.setOnClickListener {
+        btnNext.setOnClickListener {
+            if (chipGroup.checkedChipId == View.NO_ID) return@setOnClickListener
             findNavController().navigate(R.id.action_momentFragment_to_moodFragment)
         }
     }
 
-    private fun setNextButtonEnabled(enabled: Boolean) {
-        binding.btnNext.isEnabled = enabled
-        binding.btnNext.alpha = if (enabled) 1f else 0.5f
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+    private fun setNextEnabled(btn: TextView, enabled: Boolean) {
+        btn.isEnabled = enabled
+        btn.isClickable = enabled
+        btn.isFocusable = enabled
+        btn.setBackgroundResource(
+            if (enabled) R.drawable.bg_next_enabled else R.drawable.bg_next_disabled
+        )
+        btn.setTextColor(
+            requireContext().getColor(if (enabled) R.color.white else R.color.gray_30)
+        )
     }
 }
