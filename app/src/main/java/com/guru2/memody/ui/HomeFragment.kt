@@ -14,9 +14,13 @@ import com.guru2.memody.R
 import com.guru2.memody.adapter.HomeMusicAdapter
 import com.guru2.memody.adapter.TodayBannerAdapter
 import com.guru2.memody.databinding.FragmentHomeBinding
+import com.guru2.memody.detail.AlbumDetailActivity
+import com.guru2.memody.detail.RecentMusicActivity
+import com.guru2.memody.detail.TrackDetailActivity
 import com.guru2.memody.model.HomeDto
 import com.guru2.memody.model.HomeMusicItem
 import com.guru2.memody.network.RetrofitClient
+import com.guru2.memody.record.MusicSearchActivity
 import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment() {
@@ -39,14 +43,23 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.sectionToday.visibility = View.GONE
+        binding.imgSearch.setOnClickListener {
+            startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
+        }
 
+        binding.imgRecentChevron.setOnClickListener {
+            startActivity((Intent(requireContext(), RecentMusicActivity::class.java)))
+        }
+
+        // '오늘의 추천'이 없을 때 나오는 배너 클릭 시 (온보딩 등)
         todayBannerAdapter = TodayBannerAdapter(
             onClickGo = {
+                // RecommendOnboardingActivity가 있다면 이동
                 startActivity(Intent(requireContext(), RecommendOnboardingActivity::class.java))
+                // (임시 주석 처리 or 실제 클래스 있으면 주석 해제)
             }
         )
 
-        // rvToday (가로)
         binding.rvToday.apply {
             layoutManager = LinearLayoutManager(
                 requireContext(),
@@ -56,11 +69,12 @@ class HomeFragment : Fragment() {
             isNestedScrollingEnabled = false
         }
 
-        // 하단 3개 리스트 초기화
+        // 초기 빈 리스트 세팅
         setupHorizontal(binding.rvRecent, emptyList()) { }
         setupHorizontal(binding.rvAlbum, emptyList()) { }
         setupHorizontal(binding.rvArtist, emptyList()) { }
 
+        // 데이터 로드
         fetchHome()
     }
 
@@ -85,10 +99,10 @@ class HomeFragment : Fragment() {
     }
 
     private fun bindHome(home: HomeDto) {
-
         val todayList = home.todayRecommends.orEmpty()
         Log.e("HOME", "todayRecommends size=${todayList.size}")
 
+        // 오늘의 추천곡
         if (todayList.isEmpty()) {
             binding.sectionToday.visibility = View.VISIBLE
             binding.tvTodayTitle.visibility = View.GONE
@@ -99,21 +113,19 @@ class HomeFragment : Fragment() {
 
             val todayItems = todayList.map {
                 HomeMusicItem(
-                    musicId = it.musicId.toLong(),
+                    musicId = it.musicId.toLong(), // 서버가 Long이라면 유지
                     title = it.title,
                     artist = it.artist,
                     thumbnailUrl = it.thumbnailUrl
                 )
             }
 
-            binding.rvToday.adapter = HomeMusicAdapter(todayItems) { _ ->
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.fragmentContainer, TrackDetailFragment())
-                    .addToBackStack(null)
-                    .commit()
+            binding.rvToday.adapter = HomeMusicAdapter(todayItems) { item ->
+                openTrackDetail(item.musicId)
             }
         }
 
+        // 최근 저장한 음악
         val recentItems = home.savedMusic.orEmpty().map {
             HomeMusicItem(
                 musicId = it.musicId.toLong(),
@@ -123,11 +135,8 @@ class HomeFragment : Fragment() {
                 region = it.region
             )
         }
-        setupHorizontal(binding.rvRecent, recentItems) { _ ->
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, TrackDetailFragment())
-                .addToBackStack(null)
-                .commit()
+        setupHorizontal(binding.rvRecent, recentItems) { item ->
+            openTrackDetail(item.musicId)
         }
 
         val albumItems = home.albumRecommends.orEmpty().map {
@@ -138,12 +147,12 @@ class HomeFragment : Fragment() {
                 thumbnailUrl = it.thumbnailUrl
             )
         }
-        setupHorizontal(binding.rvAlbum, albumItems) { _ ->
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, AlbumDetailFragment())
-                .addToBackStack(null)
-                .commit()
+
+        setupHorizontal(binding.rvAlbum, albumItems) { item ->
+            openAlbumDetail(item.musicId)
         }
+
+        binding.tvArtistName.text = home.artistName
 
         val artistItems = home.artistRecommends.orEmpty().map {
             HomeMusicItem(
@@ -153,12 +162,21 @@ class HomeFragment : Fragment() {
                 thumbnailUrl = it.thumbnailUrl
             )
         }
-        setupHorizontal(binding.rvArtist, artistItems) { _ ->
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, TrackDetailFragment())
-                .addToBackStack(null)
-                .commit()
+        setupHorizontal(binding.rvArtist, artistItems) { item ->
+            openTrackDetail(item.musicId)
         }
+    }
+
+    private fun openTrackDetail(musicId: Long) {
+        val intent = Intent(requireContext(), TrackDetailActivity::class.java)
+        intent.putExtra("musicId", musicId)
+        startActivity(intent)
+    }
+
+    private fun openAlbumDetail(albumId : Long) {
+        val intent = Intent(requireContext(), AlbumDetailActivity::class.java)
+        intent.putExtra("albumId", albumId)
+        startActivity(intent)
     }
 
     private fun setupHorizontal(
@@ -175,4 +193,6 @@ class HomeFragment : Fragment() {
         super.onDestroyView()
         _binding = null
     }
+
+
 }
