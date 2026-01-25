@@ -1,99 +1,99 @@
 package com.guru2.memody.recommend.ui
 
-import android.content.res.ColorStateList
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
-import com.guru2.memody.R
-import com.guru2.memody.databinding.FragmentOnboardingMoodBinding
 import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.guru2.memody.R
 
-class MoodFragment : Fragment() {
+class MoodFragment : Fragment(R.layout.fragment_home_mood) {
 
-    private var _binding: FragmentOnboardingMoodBinding? = null
-    private val binding get() = _binding!!
-
-    private val options = listOf(
-        "신나는", "차분한", "감성적인",
-        "힐링", "집중", "몽환적인", "우울한",
-        "로맨틱","생각이 많아요", "지쳐요" ,
-        "기분이 좋아요","멍해요"
+    private val moods = listOf(
+        "편안해요",
+        "설레요",
+        "신나요",
+        "기분이 좋아요",
+        "에너지가 필요해요",
+        "멍해요",
+        "생각이 많아요",
+        "지쳐요",
+        "혼자 있고 싶어요",
+        "우울해요",
+        "복잡해요"
     )
-
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentOnboardingMoodBinding.inflate(inflater, container, false)
-        return binding.root
-    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // ✅ ChipGroup 초기화
-        binding.chipGroup.removeAllViews()
-        binding.chipGroup.isSingleSelection = false
-        binding.chipGroup.isSelectionRequired = false
+        val ivBack = view.findViewById<ImageView>(R.id.ivBack)
+        val btnNext = view.findViewById<TextView>(R.id.btnNext)
+        val chipGroup = view.findViewById<ChipGroup>(R.id.chipGroupMood)
 
-        // ✅ selector 컬러 가져오기
-        val chipBackground =
-            ContextCompat.getColorStateList(requireContext(), R.color.chip_bg_selector)
-        val chipTextColor =
-            ContextCompat.getColorStateList(requireContext(), R.color.chip_text_selector)
+        setNextEnabled(btnNext, false)
 
-        options.forEach { text ->
+        ivBack.setOnClickListener {
+            findNavController().navigate(R.id.action_moodFragment_to_momentFragment)
+        }
+
+        chipGroup.isSingleSelection = true
+        chipGroup.isSelectionRequired = false
+        chipGroup.clearCheck()
+        chipGroup.removeAllViews()
+
+        val chipBg = ContextCompat.getColorStateList(requireContext(), R.color.chip_bg_selector)
+        val chipText = ContextCompat.getColorStateList(requireContext(), R.color.chip_text_selector)
+
+        moods.forEach { text ->
             val chip = Chip(requireContext()).apply {
+                id = View.generateViewId()
                 this.text = text
                 isCheckable = true
                 isCheckedIconVisible = false
 
-                // 크기 키우기
+                chipBackgroundColor = chipBg
+                setTextColor(chipText)
+
+                chipStartPadding = resources.getDimension(R.dimen.chip_padding_16)
+                chipEndPadding = resources.getDimension(R.dimen.chip_padding_16)
                 minHeight = resources.getDimensionPixelSize(R.dimen.chip_height_44)
-                chipStartPadding = resources.getDimension(R.dimen.chip_padding_18)
-                chipEndPadding = resources.getDimension(R.dimen.chip_padding_18)
+
                 textSize = 14f
+            }
+            chipGroup.addView(chip)
+        }
 
-                chipBackgroundColor = chipBackground
-                setTextColor(chipTextColor)
+        chipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            setNextEnabled(btnNext, checkedIds.isNotEmpty())
+        }
 
-                chipStrokeWidth = 1f
-                chipStrokeColor = ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.chip_stroke)
-                )
+        btnNext.setOnClickListener {
+            val checkedId = chipGroup.checkedChipId
+            if (checkedId == View.NO_ID) return@setOnClickListener
+
+            val selectedMood = chipGroup.findViewById<Chip>(checkedId).text?.toString().orEmpty()
+
+            val args = Bundle().apply {
+                putString("selectedMood", selectedMood)
             }
 
-            binding.chipGroup.addView(chip)
-        }
-
-        // ✅ 다음 버튼 비활성화 시작 (중요!!)
-        binding.btnNext.isEnabled = false
-        binding.btnNext.alpha = 0.5f
-
-        // ✅ 선택되면 버튼 활성화
-        binding.chipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
-            val selected = checkedIds.isNotEmpty()
-            binding.btnNext.isEnabled = selected
-            binding.btnNext.alpha = if (selected) 1f else 0.5f
-        }
-
-        // ✅ 뒤로가기
-        binding.btnBack.setOnClickListener {
-            findNavController().popBackStack()
-        }
-
-        // ✅ 다음 화면 이동
-        binding.btnNext.setOnClickListener {
-            findNavController().navigate(R.id.action_moodFragment_to_artistFragment)
+            findNavController().navigate(R.id.action_moodFragment_to_artistFragment, args)
         }
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+    private fun setNextEnabled(btn: TextView, enabled: Boolean) {
+        btn.isEnabled = enabled
+        btn.isClickable = enabled
+        btn.isFocusable = enabled
+        btn.setBackgroundResource(
+            if (enabled) R.drawable.bg_next_enabled else R.drawable.bg_next_disabled
+        )
+        btn.setTextColor(
+            requireContext().getColor(if (enabled) R.color.white else R.color.gray_30)
+        )
     }
 }

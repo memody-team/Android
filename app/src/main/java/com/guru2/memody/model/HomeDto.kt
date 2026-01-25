@@ -1,11 +1,11 @@
 package com.guru2.memody.model
 
 data class HomeDto(
-    val todayRecommends: List<HomeMusicDto>,
-    val savedMusic: List<SavedMusicDto>,
-    val albumRecommends: List<HomeMusicDto>,
-    val artistName: String,
-    val artistRecommends: List<HomeMusicDto>
+    val todayRecommends: List<HomeMusicDto> = emptyList(),
+    val savedMusic: List<SavedMusicDto> = emptyList(),
+    val albumRecommends: List<HomeMusicDto> = emptyList(),
+    val artistName: String = "",
+    val artistRecommends: List<HomeMusicDto> = emptyList()
 )
 
 data class HomeMusicDto(

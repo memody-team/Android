@@ -21,12 +21,18 @@ class HomeActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+
+        // 최초 홈 화면
+
         if (savedInstanceState == null) {
             homeFragment = HomeFragment()
             supportFragmentManager.beginTransaction()
                 .add(R.id.fragmentContainer, homeFragment!!, "HOME") // replace 대신 add 사용
                 .commit()
         }
+
+
+        // 바텀 네비 → replace만 사용
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {

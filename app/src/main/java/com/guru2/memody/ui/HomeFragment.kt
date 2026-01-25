@@ -24,8 +24,11 @@ class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
 
+    private lateinit var todayBannerAdapter: TodayBannerAdapter
+
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
@@ -35,44 +38,29 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // 오늘의 추천곡(배너)
+        binding.sectionToday.visibility = View.GONE
+
+        todayBannerAdapter = TodayBannerAdapter(
+            onClickGo = {
+                startActivity(Intent(requireContext(), RecommendOnboardingActivity::class.java))
+            }
+        )
+
+        // rvToday (가로)
         binding.rvToday.apply {
-            layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.VERTICAL, false)
-            adapter = TodayBannerAdapter(
-                onClickGo = {
-                    startActivity(Intent(requireContext(), RecommendOnboardingActivity::class.java))
-                }
+            layoutManager = LinearLayoutManager(
+                requireContext(),
+                LinearLayoutManager.HORIZONTAL,
+                false
             )
             isNestedScrollingEnabled = false
         }
 
-        // 아래 3개 섹션은 일단 빈 리스트로 시작 (API 성공 후 채움)
-        setupHorizontal(binding.rvRecent, emptyList()) { /* click */ }
-        setupHorizontal(binding.rvAlbum, emptyList()) { /* click */ }
-        setupHorizontal(binding.rvArtist, emptyList()) { /* click */ }
+        // 하단 3개 리스트 초기화
+        setupHorizontal(binding.rvRecent, emptyList()) { }
+        setupHorizontal(binding.rvAlbum, emptyList()) { }
+        setupHorizontal(binding.rvArtist, emptyList()) { }
 
-        binding.imgRecentChevron.setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, RecentListFragment())
-                .addToBackStack(null)
-                .commit()
-        }
-
-        binding.imgArtistChevron.setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, ArtistDetailFragment())
-                .addToBackStack(null)
-                .commit()
-        }
-
-        binding.sectionArtist.setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, ArtistDetailFragment())
-                .addToBackStack(null)
-                .commit()
-        }
-
-        // 홈 API 호출
         fetchHome()
     }
 
@@ -81,9 +69,11 @@ class HomeFragment : Fragment() {
             try {
                 val resp = RetrofitClient.instance.getHome()
                 Log.e("HOME", "code=${resp.code()} ok=${resp.isSuccessful}")
-                Log.e("HOME", "err=${resp.errorBody()?.string()}")
 
-                if (!resp.isSuccessful) return@launch
+                if (!resp.isSuccessful) {
+                    Log.e("HOME", "errorBody=${resp.errorBody()?.string()}")
+                    return@launch
+                }
 
                 val home = resp.body() ?: return@launch
                 bindHome(home)
@@ -95,12 +85,36 @@ class HomeFragment : Fragment() {
     }
 
     private fun bindHome(home: HomeDto) {
-        // 일단 로그로만 확인
-        Log.e("HOME", "todayRecommends size=${home.todayRecommends.size}")
-        Log.e("HOME", "artistName=${home.artistName}")
 
-        // 최근 저장한 곡(savedMusic)
-        val recentList: List<HomeMusicItem> = home.savedMusic.map {
+        val todayList = home.todayRecommends.orEmpty()
+        Log.e("HOME", "todayRecommends size=${todayList.size}")
+
+        if (todayList.isEmpty()) {
+            binding.sectionToday.visibility = View.VISIBLE
+            binding.tvTodayTitle.visibility = View.GONE
+            binding.rvToday.adapter = todayBannerAdapter
+        } else {
+            binding.sectionToday.visibility = View.VISIBLE
+            binding.tvTodayTitle.visibility = View.VISIBLE
+
+            val todayItems = todayList.map {
+                HomeMusicItem(
+                    musicId = it.musicId.toLong(),
+                    title = it.title,
+                    artist = it.artist,
+                    thumbnailUrl = it.thumbnailUrl
+                )
+            }
+
+            binding.rvToday.adapter = HomeMusicAdapter(todayItems) { _ ->
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.fragmentContainer, TrackDetailFragment())
+                    .addToBackStack(null)
+                    .commit()
+            }
+        }
+
+        val recentItems = home.savedMusic.orEmpty().map {
             HomeMusicItem(
                 musicId = it.musicId.toLong(),
                 title = it.title,
@@ -109,43 +123,37 @@ class HomeFragment : Fragment() {
                 region = it.region
             )
         }
-
-        // 앨범 추천(albumRecommends)
-        val albumList: List<HomeMusicItem> = home.albumRecommends.map {
-            HomeMusicItem(
-                musicId = it.musicId.toLong(),
-                title = it.title,
-                artist = it.artist,
-                thumbnailUrl = it.thumbnailUrl
-            )
-        }
-
-        // 아티스트 추천(artistRecommends)
-        val artistList: List<HomeMusicItem> = home.artistRecommends.map {
-            HomeMusicItem(
-                musicId = it.musicId.toLong(),
-                title = it.title,
-                artist = it.artist,
-                thumbnailUrl = it.thumbnailUrl
-            )
-        }
-
-        // 클릭 이동은 기존대로 유지(나중에 musicId 넘겨서 상세 API 붙이면 됨)
-        setupHorizontal(binding.rvRecent, recentList) {
+        setupHorizontal(binding.rvRecent, recentItems) { _ ->
             parentFragmentManager.beginTransaction()
                 .replace(R.id.fragmentContainer, TrackDetailFragment())
                 .addToBackStack(null)
                 .commit()
         }
 
-        setupHorizontal(binding.rvAlbum, albumList) {
+        val albumItems = home.albumRecommends.orEmpty().map {
+            HomeMusicItem(
+                musicId = it.musicId.toLong(),
+                title = it.title,
+                artist = it.artist,
+                thumbnailUrl = it.thumbnailUrl
+            )
+        }
+        setupHorizontal(binding.rvAlbum, albumItems) { _ ->
             parentFragmentManager.beginTransaction()
                 .replace(R.id.fragmentContainer, AlbumDetailFragment())
                 .addToBackStack(null)
                 .commit()
         }
 
-        setupHorizontal(binding.rvArtist, artistList) {
+        val artistItems = home.artistRecommends.orEmpty().map {
+            HomeMusicItem(
+                musicId = it.musicId.toLong(),
+                title = it.title,
+                artist = it.artist,
+                thumbnailUrl = it.thumbnailUrl
+            )
+        }
+        setupHorizontal(binding.rvArtist, artistItems) { _ ->
             parentFragmentManager.beginTransaction()
                 .replace(R.id.fragmentContainer, TrackDetailFragment())
                 .addToBackStack(null)
@@ -159,9 +167,7 @@ class HomeFragment : Fragment() {
         onClickItem: (HomeMusicItem) -> Unit
     ) {
         rv.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-        rv.adapter = HomeMusicAdapter(list) { clickedItem ->
-            onClickItem(clickedItem)
-        }
+        rv.adapter = HomeMusicAdapter(list, onClickItem)
         rv.isNestedScrollingEnabled = false
     }
 

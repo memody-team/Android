@@ -32,6 +32,16 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
+
+        <action
+            android:id="@+id/action_moodFragment_to_momentFragment"
+            app:destination="@id/momentFragment"
+            app:enterAnim="@anim/slide_in_left"
+            app:exitAnim="@anim/slide_out_right"
+            app:popEnterAnim="@anim/slide_in_right"
+            app:popExitAnim="@anim/slide_out_left"
+            app:popUpTo="@id/momentFragment"
+            app:popUpToInclusive="true" />
     </fragment>
 
     <!-- 3) Artist -->
@@ -47,7 +57,21 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
+
+        <action
+            android:id="@+id/action_artistFragment_to_artistSearchFragment"
+            app:destination="@id/artistSearchFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
     </fragment>
+
+    <fragment
+        android:id="@+id/artistSearchFragment"
+        android:name="com.guru2.memody.recommend.ui.ArtistSearchFragment"
+        android:label="ArtistSearch" />
+
 
     <!-- 4) Genre -->
     <fragment

@@ -103,6 +103,7 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun showEmailErrorPopup() {
+
         LoginErrorDialog.newInstance(
             title = "잘못된 이메일",
             message =

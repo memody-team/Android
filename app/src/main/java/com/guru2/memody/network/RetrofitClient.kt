@@ -29,9 +29,11 @@ object RetrofitClient {
                 override fun intercept(chain: Interceptor.Chain): OkHttpResponse {
                     var req = chain.request()
 
-                    // No-Auth면 헤더만 지우고 토큰 없이 보냄
+                    // No-Auth 헤더가 있으면 토큰 없이 요청
                     if (req.header("No-Auth") != null) {
-                        val clean = req.newBuilder().removeHeader("No-Auth").build()
+                        val clean = req.newBuilder()
+                            .removeHeader("No-Auth")
+                            .build()
                         return chain.proceed(clean)
                     }
 
