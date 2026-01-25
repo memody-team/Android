@@ -13,7 +13,6 @@ import com.guru2.memody.R
 
 class MomentFragment : Fragment(R.layout.fragment_onboarding_choice) {
 
-    // UI 텍스트(표시용)
     private val moments = listOf(
         "출근 중", "등교 중", "산책 중",
         "운동 중", "쉬는 시간", "잠들기 전",
