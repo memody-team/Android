@@ -10,6 +10,7 @@ import com.guru2.memody.databinding.FragmentHomeGenreBinding
 import com.guru2.memody.onboarding.ArtistGridAdapter
 import com.guru2.memody.onboarding.ArtistItem
 import com.guru2.memody.onboarding.GridSpacingDecoration
+import java.util.ArrayList
 
 class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
 
@@ -24,6 +25,10 @@ class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentHomeGenreBinding.bind(view)
+
+        val momentEnum = arguments?.getString(RecommendArgs.KEY_MOMENT).orEmpty()
+        val moodEnum = arguments?.getString(RecommendArgs.KEY_MOOD).orEmpty()
+        val artists = arguments?.getStringArrayList(RecommendArgs.KEY_ARTISTS) ?: arrayListOf()
 
         val nav = findNavController()
 
@@ -47,7 +52,6 @@ class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
         }
 
         adapter = ArtistGridAdapter { selectedCount ->
-            // 추천 플로우: 2개 이상
             setCtaEnabled(selectedCount >= 2)
         }
         binding.rv.adapter = adapter
@@ -55,7 +59,20 @@ class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
 
         binding.btnDone.setOnClickListener {
             if (!binding.btnDone.isEnabled) return@setOnClickListener
-            nav.navigate(R.id.action_genreFragment_to_resultFragment)
+
+            // 선택된 장르 ID들을 리스트로 만들기
+            val selectedGenres = ArrayList(adapter.getSelectedIdsCsv().split(","))
+
+            // 모든 데이터를 Bundle에 담아 ResultFragment로 넘김
+            val args = Bundle().apply {
+                putString(RecommendArgs.KEY_MOMENT, momentEnum)
+                putString(RecommendArgs.KEY_MOOD, moodEnum)
+                putStringArrayList(RecommendArgs.KEY_ARTISTS, artists)
+                putStringArrayList(RecommendArgs.KEY_GENRES, selectedGenres)
+            }
+
+            // args를 함께 전달
+            nav.navigate(R.id.action_genreFragment_to_resultFragment, args)
         }
     }
 
@@ -64,18 +81,19 @@ class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
         _binding = null
     }
 
+    // 서버 대문자 규격에 맞춤
     private val genreList = listOf(
-        ArtistItem("pop", "팝 (Pop)", imageRes = R.drawable.image4),
-        ArtistItem("kpop", "K-Pop", imageRes = R.drawable.image5),
-        ArtistItem("hiphop", "힙합 / 랩", imageRes = R.drawable.image6),
-        ArtistItem("rnb", "R&B / 소울", imageRes = R.drawable.image7),
-        ArtistItem("indie", "인디 / 얼터너티브", imageRes = R.drawable.image8),
-        ArtistItem("rock", "록 / 메탈", imageRes = R.drawable.image9),
-        ArtistItem("edm", "일렉트로닉 / EDM", imageRes = R.drawable.image10),
-        ArtistItem("jazz", "재즈", imageRes = R.drawable.image11),
-        ArtistItem("classic", "클래식", imageRes = R.drawable.image12),
-        ArtistItem("ost", "OST / 영화음악", imageRes = R.drawable.image13),
-        ArtistItem("lofi", "로파이 / 칠", imageRes = R.drawable.image14),
-        ArtistItem("trot", "트로트", imageRes = R.drawable.image15)
+        ArtistItem("POP", "팝 (Pop)", imageRes = R.drawable.image4),
+        ArtistItem("KPOP", "K-Pop", imageRes = R.drawable.image5),
+        ArtistItem("HIPHOP", "힙합 / 랩", imageRes = R.drawable.image6),
+        ArtistItem("RNB", "R&B / 소울", imageRes = R.drawable.image7),
+        ArtistItem("INDIE", "인디 / 얼터너티브", imageRes = R.drawable.image8),
+        ArtistItem("ROCK", "록 / 메탈", imageRes = R.drawable.image9),
+        ArtistItem("ELECTRONIC", "일렉트로닉 / EDM", imageRes = R.drawable.image10),
+        ArtistItem("JAZZ", "재즈", imageRes = R.drawable.image11),
+        ArtistItem("CLASSIC", "클래식", imageRes = R.drawable.image12),
+        ArtistItem("OST", "OST / 영화음악", imageRes = R.drawable.image13),
+        ArtistItem("LOFI", "로파이 / 칠", imageRes = R.drawable.image14),
+        ArtistItem("TROT", "트로트", imageRes = R.drawable.image15)
     )
 }

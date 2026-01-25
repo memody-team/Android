@@ -68,7 +68,6 @@ class ResultFragment : Fragment(R.layout.fragment_recommend_result) {
                 }
 
                 rv.adapter = RecommendResultAdapter(items) { _ ->
-                    // 상세 API 명세가 없으니, 여기서는 동작 없음/또는 토스트 정도만
                 }
 
             } catch (e: Exception) {

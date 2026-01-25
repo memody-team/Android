@@ -53,7 +53,6 @@ class GenreFragment : Fragment(R.layout.fragment_home_genre) {
             rv.addItemDecoration(GridSpacingDecoration(3, h, v))
         }
 
-        // 홈 화면에서는 2개만 선택해도 활성화되게 설정하셨네요! (유지)
         adapter = ArtistGridAdapter { selectedCount ->
             setCtaEnabled(selectedCount >= 2)
         }
@@ -63,8 +62,6 @@ class GenreFragment : Fragment(R.layout.fragment_home_genre) {
         btnDone.setOnClickListener {
             if (!btnDone.isEnabled) return@setOnClickListener
 
-            // [수정 포인트] 에러 났던 복잡한 로직을 지우고, 대문자 ID 리스트를 가져옵니다.
-            // ResultFragment가 문자열 리스트(ArrayList<String>)를 받으므로 쉼표 없이 리스트로 추출합니다.
             val selectedGenres = ArrayList(adapter.getSelectedIdsCsv().split(","))
 
             val args = Bundle().apply {
@@ -78,7 +75,7 @@ class GenreFragment : Fragment(R.layout.fragment_home_genre) {
         }
     }
 
-    // [중요] 서버 규격에 맞게 ID를 대문자로 통일했습니다.
+    // 서버 규격에 맞게 id 수정
     private val genreList = listOf(
         ArtistItem("POP", "팝", imageRes = R.drawable.image4),
         ArtistItem("KPOP", "K-Pop", imageRes = R.drawable.image5),

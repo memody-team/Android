@@ -38,7 +38,7 @@ class MomentChipAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        // 간격 8dp를 margin으로 강제 적용 (ItemDecoration 의존 X)
+        // 간격 8dp를 margin으로 강제 적용
         val col = position % spanCount
         val row = position / spanCount
 
@@ -52,12 +52,8 @@ class MomentChipAdapter(
         val chip = holder.binding.chipItem
         chip.text = items[position]
 
-        // 칩 스타일 통일(배경/텍스트 selector)
         if (chipBg != null) chip.chipBackgroundColor = chipBg
         if (chipText != null) chip.setTextColor(chipText)
-
-        // 내부 패딩은 XML(상하 6 / 좌우 16)을 그대로 사용
-        // 코드로 setPadding을 섞으면 Material Chip 계산이 꼬일 수 있어서 건드리지 않음
 
         chip.isChecked = (position == selectedPos)
 
