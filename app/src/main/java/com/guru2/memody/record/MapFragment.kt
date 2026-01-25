@@ -1,4 +1,4 @@
-package com.guru2.memody.ui
+package com.guru2.memody.record
 
 import android.Manifest
 import android.content.Intent
@@ -8,29 +8,30 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import androidx.transition.Visibility
 import com.bumptech.glide.Glide
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
-import com.google.android.gms.maps.*
-import com.google.android.gms.maps.model.*
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.OnMapReadyCallback
+import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapStyleOptions
+import com.google.android.gms.maps.model.Marker
+import com.google.android.gms.maps.model.MarkerOptions
 import com.guru2.memody.R
 import com.guru2.memody.databinding.FragmentMapBinding
-import com.guru2.memody.model.LikeDto
 import com.guru2.memody.model.RecordDetailDto
 import com.guru2.memody.model.RecordPinResponseDto
 import com.guru2.memody.network.RetrofitClient
-import com.guru2.memody.record.CommunityFragment
-import com.guru2.memody.record.MusicSearchActivity
-import com.guru2.memody.util.BitmapUtil // 작성한 유틸 import 필수
+import com.guru2.memody.util.BitmapUtil
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -203,7 +204,10 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
         // 4. 지도 카메라를 살짝 이동 (마커가 바텀시트에 가려지지 않게 위로)
         val cameraUpdate = CameraUpdateFactory.newLatLng(
-            LatLng(clickedMarker.position.latitude - 0.002, clickedMarker.position.longitude) // 위도 살짝 조정
+            LatLng(
+                clickedMarker.position.latitude - 0.002,
+                clickedMarker.position.longitude
+            ) // 위도 살짝 조정
         )
         googleMap.animateCamera(cameraUpdate)
 

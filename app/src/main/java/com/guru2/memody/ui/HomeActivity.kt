@@ -5,12 +5,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.guru2.memody.R
 import com.guru2.memody.databinding.ActivityMainBinding
+import com.guru2.memody.record.MapFragment
 
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
-    // 프래그먼트를 미리 변수로 잡아둡니다 (아직 생성은 안 함 = null)
     private var homeFragment: HomeFragment? = null
     private var mapFragment: MapFragment? = null
     private var libraryFragment: LibraryFragment? = null
@@ -21,7 +21,6 @@ class HomeActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // ✅ 1. 앱 처음 켜졌을 때: 홈 프래그먼트만 생성해서 보여줌
         if (savedInstanceState == null) {
             homeFragment = HomeFragment()
             supportFragmentManager.beginTransaction()
@@ -29,7 +28,6 @@ class HomeActivity : AppCompatActivity() {
                 .commit()
         }
 
-        // ✅ 2. 탭 누를 때마다: show / hide 로직 실행
         binding.bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> {
@@ -42,7 +40,6 @@ class HomeActivity : AppCompatActivity() {
                     true
                 }
                 R.id.nav_map -> {
-                    // ★ 지도를 처음 누르는 순간에만 생성됨! (성능 최적화)
                     if (mapFragment == null) {
                         mapFragment = MapFragment()
                         supportFragmentManager.beginTransaction()

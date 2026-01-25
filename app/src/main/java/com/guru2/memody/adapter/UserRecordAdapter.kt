@@ -13,8 +13,8 @@ class UserRecordAdapter(private val items: List<CommunityResponseDto>) :
 
     inner class RecordViewHolder(val binding: ItemCommunityRecordBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: CommunityResponseDto) {
-            binding.tvTitle.text = item.title
-            binding.tvArtist.text = item.artist
+            binding.tvTitle.text = item.musicName
+            binding.tvArtist.text = item.artistName
             binding.tvContent.text = item.content
             binding.tvDate.text = item.regionName
             binding.tvLikeCount.text = item.likeCount.toString()
