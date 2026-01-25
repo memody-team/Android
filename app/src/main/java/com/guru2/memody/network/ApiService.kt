@@ -13,6 +13,7 @@ import com.guru2.memody.model.HomeDto
 import com.guru2.memody.model.LikeDto
 import com.guru2.memody.model.MusicDetailDto
 import com.guru2.memody.model.MusicListResponseDto
+import com.guru2.memody.model.MyRecordResponseDto
 import com.guru2.memody.model.PinnedListDto
 import com.guru2.memody.model.RecordDetailDto
 import com.guru2.memody.model.RecordPinResponseDto
@@ -114,4 +115,10 @@ interface ApiService {
 
     @GET("/music/today/artist")
     suspend fun getArtistToday() : Response<ArtistRecommendDto>
+
+    @GET("/library/pin")
+    suspend fun getMyPin() : Response<List<MyRecordResponseDto>>
+
+    @GET("/library/like")
+    suspend fun getLikedMusic() : Response<List<MusicListResponseDto>>
 }

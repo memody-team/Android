@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.guru2.memody.R
 import com.guru2.memody.databinding.ActivityMainBinding
+import com.guru2.memody.library.LibraryFragment
 import com.guru2.memody.record.MapFragment
 
 class HomeActivity : AppCompatActivity() {

@@ -62,6 +62,8 @@
         <activity android:name=".detail.AlbumDetailActivity" />
         <activity android:name=".detail.ArtistDetailActivity" />
 
+        <activity android:name=".library.LibraryFragment" />
+
         <activity android:name=".ui.RecommendOnboardingActivity" />
 
         <!-- 메인 화면 -->
