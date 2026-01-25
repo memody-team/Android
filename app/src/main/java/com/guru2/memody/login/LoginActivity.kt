@@ -19,6 +19,7 @@ import com.guru2.memody.network.TokenStore
 import com.guru2.memody.signup.SignupActivity
 import com.guru2.memody.ui.HomeActivity
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 class LoginActivity : AppCompatActivity() {
 
@@ -86,16 +87,23 @@ class LoginActivity : AppCompatActivity() {
                         else -> showPasswordErrorPopup()  // 그 외도 비밀번호 오류 팝업으로 통일
                     }
 
+
                 } catch (e: Exception) {
+                    if (e is CancellationException) {
+                        throw e
+                    }
                     Log.e("API_TEST", "login exception", e)
                     // 요구사항대로 공용 팝업/공백 방어 제거 -> 네트워크 오류도 비밀번호 팝업으로 통일
-                    showPasswordErrorPopup()
+                    if (!isFinishing && !supportFragmentManager.isStateSaved) {
+                        showPasswordErrorPopup()
+                    }
                 }
             }
         }
     }
 
     private fun showEmailErrorPopup() {
+
         LoginErrorDialog.newInstance(
             title = "잘못된 이메일",
             message =

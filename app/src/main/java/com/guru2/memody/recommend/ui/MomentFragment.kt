@@ -11,7 +11,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.guru2.memody.R
 
-class MomentFragment : Fragment(R.layout.fragment_home_moment) {
+class MomentFragment : Fragment(R.layout.fragment_onboarding_choice) {
 
     private val moments = listOf(
         "출근 중", "등교 중", "산책 중",
@@ -33,7 +33,7 @@ class MomentFragment : Fragment(R.layout.fragment_home_moment) {
             requireActivity().finish()
         }
 
-        // ChipGroup 설정 (중요)
+        // 칩그룹 설정
         chipGroup.isSingleSelection = true
         chipGroup.isSelectionRequired = false
         chipGroup.clearCheck()
@@ -44,10 +44,10 @@ class MomentFragment : Fragment(R.layout.fragment_home_moment) {
         val chipText =
             ContextCompat.getColorStateList(requireContext(), R.color.chip_text_selector)
 
-        // Chip 생성
+        // 칩 생성
         moments.forEach { text ->
             val chip = Chip(requireContext()).apply {
-                id = View.generateViewId()   // ★ 필수
+                id = View.generateViewId()
                 this.text = text
                 isCheckable = true
                 isCheckedIconVisible = false
@@ -66,7 +66,6 @@ class MomentFragment : Fragment(R.layout.fragment_home_moment) {
             chipGroup.addView(chip)
         }
 
-        // ★ 이 리스너가 핵심: 색 변경 + 버튼 활성화
         chipGroup.setOnCheckedStateChangeListener { group, checkedIds ->
             if (checkedIds.isEmpty()) {
                 setNextEnabled(btnNext, false)

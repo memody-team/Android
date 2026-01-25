@@ -16,4 +16,6 @@
     <color name="bg_dark">#1B1C23</color>
     <color name="gray_05">#F6F7F8</color>
     <color name="gray_30">#B0B3B8</color>
+
+    <color name="gray_light">#D3D3D3</color>
 </resources>
