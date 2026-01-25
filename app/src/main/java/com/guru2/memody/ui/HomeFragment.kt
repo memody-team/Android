@@ -15,6 +15,7 @@ import com.guru2.memody.adapter.HomeMusicAdapter
 import com.guru2.memody.adapter.TodayBannerAdapter
 import com.guru2.memody.databinding.FragmentHomeBinding
 import com.guru2.memody.detail.AlbumDetailActivity
+import com.guru2.memody.detail.ArtistDetailActivity
 import com.guru2.memody.detail.RecentMusicActivity
 import com.guru2.memody.detail.TrackDetailActivity
 import com.guru2.memody.model.HomeDto
@@ -50,13 +51,15 @@ class HomeFragment : Fragment() {
         binding.imgRecentChevron.setOnClickListener {
             startActivity((Intent(requireContext(), RecentMusicActivity::class.java)))
         }
+        binding.imgArtistChevron.setOnClickListener {
+            val intent = Intent(context, ArtistDetailActivity::class.java)
+            startActivity(intent)
+        }
 
-        // '오늘의 추천'이 없을 때 나오는 배너 클릭 시 (온보딩 등)
         todayBannerAdapter = TodayBannerAdapter(
             onClickGo = {
-                // RecommendOnboardingActivity가 있다면 이동
                 startActivity(Intent(requireContext(), RecommendOnboardingActivity::class.java))
-                // (임시 주석 처리 or 실제 클래스 있으면 주석 해제)
+
             }
         )
 
@@ -113,7 +116,7 @@ class HomeFragment : Fragment() {
 
             val todayItems = todayList.map {
                 HomeMusicItem(
-                    musicId = it.musicId.toLong(), // 서버가 Long이라면 유지
+                    musicId = it.musicId.toLong(),
                     title = it.title,
                     artist = it.artist,
                     thumbnailUrl = it.thumbnailUrl
