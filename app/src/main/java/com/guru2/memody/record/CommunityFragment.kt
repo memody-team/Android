@@ -25,30 +25,25 @@ class CommunityFragment : Fragment(R.layout.fragment_community) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentCommunityBinding.bind(view)
 
-        // 뒤로가기 버튼
         binding.btnBack.setOnClickListener {
             parentFragmentManager.popBackStack()
         }
 
-        // 리사이클러뷰 기본 설정 (성능 최적화)
         binding.rvCommunity.layoutManager = LinearLayoutManager(requireContext())
         binding.rvCommunity.setHasFixedSize(true)
 
-        // 데이터 불러오기
         fetchCommunityData()
     }
 
     private fun fetchCommunityData() {
         lifecycleScope.launch {
             try {
-                // 1. 서버 요청 (GroupingDto 리스트를 받음)
                 val response = RetrofitClient.instance.getCommunity()
 
                 if (response.isSuccessful && response.body() != null) {
                     val communityList: List<CommunityDto> = response.body()!!
 
                     if (communityList.isNotEmpty()) {
-                        // 2. 어댑터 연결
                         val adapter = CommunityAdapter(communityList)
                         binding.rvCommunity.adapter = adapter
                     } else {
