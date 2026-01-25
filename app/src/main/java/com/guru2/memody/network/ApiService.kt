@@ -1,5 +1,7 @@
 package com.guru2.memody.network
 
+import com.guru2.memody.model.AlbumDetailDto
+import com.guru2.memody.model.ArtistRecommendDto
 import com.guru2.memody.model.CommunityDto
 import com.guru2.memody.model.LoginRequest
 import com.guru2.memody.model.SignupRequest
@@ -8,7 +10,9 @@ import retrofit2.Response
 import retrofit2.http.*
 import com.guru2.memody.model.HomeDto
 import com.guru2.memody.model.LikeDto
+import com.guru2.memody.model.MusicDetailDto
 import com.guru2.memody.model.MusicListResponseDto
+import com.guru2.memody.model.PinnedListDto
 import com.guru2.memody.model.RecordDetailDto
 import com.guru2.memody.model.RecordPinResponseDto
 import okhttp3.MultipartBody
@@ -108,5 +112,21 @@ interface ApiService {
     suspend fun likeRecord(@Path("recordId") recordId: Long): Response<LikeDto>
 
     @GET("/community")
-    suspend fun getCommunity(): Response<List<CommunityDto>>
+    suspend fun getCommunity() : Response<List<CommunityDto>>
+
+    @PATCH("/music/{musicId}/like")
+    suspend fun likeMusic(@Path("musicId") musicId : Long) : Response<LikeDto>
+
+    @GET("/music/{musicId}")
+    suspend fun getMusicDetail(@Path("musicId") musicId : Long) : Response<MusicDetailDto>
+
+    @GET("/music/pin")
+    suspend fun getPinnedMusics() : Response<List<PinnedListDto>>
+
+    @GET("/music/album/{albumId}")
+    suspend fun getAlbumDetail(@Path("albumId") albumId : Long) : Response<AlbumDetailDto>
+
+    @GET("/music/today/artist")
+    suspend fun getArtistToday() : Response<ArtistRecommendDto>
+
 }

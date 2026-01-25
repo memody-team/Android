@@ -57,9 +57,10 @@
             android:name=".record.MusicSearchActivity"
             android:exported="false" />
 
-        <activity
-            android:name=".JennieActivity"
-            android:exported="false" />
+        <activity android:name=".detail.TrackDetailActivity" />
+        <activity android:name=".detail.RecentMusicActivity" />
+        <activity android:name=".detail.AlbumDetailActivity" />
+        <activity android:name=".detail.ArtistDetailActivity" />
 
         <activity android:name=".ui.RecommendOnboardingActivity" />
 

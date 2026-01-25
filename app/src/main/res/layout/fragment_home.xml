@@ -61,7 +61,6 @@
             android:paddingTop="12dp"
             android:paddingBottom="120dp">
 
-            <!-- ✅ 오늘의 추천곡 섹션(제목+배너만 포함) -->
             <LinearLayout
                 android:id="@+id/sectionToday"
                 android:layout_width="match_parent"

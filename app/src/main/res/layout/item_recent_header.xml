@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tvDateHeader"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="24dp"
+    android:paddingBottom="8dp"
+    android:paddingHorizontal="20dp"
+    android:text="2026.01.22"
+    android:textColor="#F6F7F8"
+    android:textSize="18sp"
+    android:textStyle="bold" />
