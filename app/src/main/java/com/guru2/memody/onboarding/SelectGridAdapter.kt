@@ -25,17 +25,20 @@ class ArtistGridAdapter(
         onSelectionChanged(selectedIds.size)
     }
 
-    fun getSelectedIds(): ArrayList<String> = ArrayList(selectedIds)
+    // [장르용] 선택된 ID(POP, KPOP 등)를 쉼표로 합쳐서 반환
+    fun getSelectedIdsCsv(): String {
+        return selectedIds.joinToString(",")
+    }
 
+    // [아티스트용] 선택된 아이템의 이름(아이유, 뉴진스 등)을 찾아서 쉼표로 합쳐서 반환
     fun getSelectedNamesCsv(): String {
-        val selected = selectedIds.toSet()
-        return items.filter { selected.contains(it.id) }
+        val selectedSet = selectedIds.toSet()
+        return items.filter { selectedSet.contains(it.id) }
             .joinToString(",") { it.name }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        val v = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_select_grid, parent, false)
+        val v = LayoutInflater.from(parent.context).inflate(R.layout.item_select_grid, parent, false)
         return VH(v)
     }
 
@@ -53,7 +56,6 @@ class ArtistGridAdapter(
         fun bind(item: ArtistItem, selected: Boolean) {
             tv.text = item.name
 
-            // 이미지: URL 우선(Spotify/API)
             when {
                 !item.imageUrl.isNullOrBlank() -> {
                     iv.load(item.imageUrl) {
@@ -72,7 +74,6 @@ class ArtistGridAdapter(
             itemView.setOnClickListener {
                 val id = item.id
                 if (selectedIds.contains(id)) selectedIds.remove(id) else selectedIds.add(id)
-
                 notifyItemChanged(bindingAdapterPosition)
                 onSelectionChanged(selectedIds.size)
             }
