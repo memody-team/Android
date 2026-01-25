@@ -28,7 +28,7 @@ import com.guru2.memody.adapter.PhotoAdapter
 import com.guru2.memody.model.MusicPinRequestDto
 import com.guru2.memody.network.RetrofitClient
 import com.guru2.memody.ui.HomeActivity
-import com.guru2.memody.ui.MapFragment
+import com.guru2.memody.record.MapFragment
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
