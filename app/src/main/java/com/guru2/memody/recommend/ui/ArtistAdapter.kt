@@ -29,7 +29,6 @@ class ArtistAdapter(
 
         holder.binding.tvName.text = name
 
-        // 여기서 box 대신 itemRoot에 배경 적용
         holder.binding.itemRoot.setBackgroundResource(
             if (isSelected) R.drawable.bg_artist_check_box_selected
             else R.drawable.bg_artist_check_box

@@ -12,6 +12,7 @@ import com.guru2.memody.R
 import com.guru2.memody.onboarding.ArtistGridAdapter
 import com.guru2.memody.onboarding.ArtistItem
 import com.guru2.memody.onboarding.GridSpacingDecoration
+import java.util.ArrayList
 
 class GenreFragment : Fragment(R.layout.fragment_home_genre) {
 
@@ -22,6 +23,10 @@ class GenreFragment : Fragment(R.layout.fragment_home_genre) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        val momentEnum = arguments?.getString(RecommendArgs.KEY_MOMENT).orEmpty()
+        val moodEnum = arguments?.getString(RecommendArgs.KEY_MOOD).orEmpty()
+        val artists = arguments?.getStringArrayList(RecommendArgs.KEY_ARTISTS) ?: arrayListOf()
 
         val nav = findNavController()
 
@@ -44,10 +49,12 @@ class GenreFragment : Fragment(R.layout.fragment_home_genre) {
         rv.layoutManager = GridLayoutManager(requireContext(), 3)
         val h = resources.getDimensionPixelSize(R.dimen.grid_h)
         val v = resources.getDimensionPixelSize(R.dimen.grid_v)
-        rv.addItemDecoration(GridSpacingDecoration(3, h, v))
+        if (rv.itemDecorationCount == 0) {
+            rv.addItemDecoration(GridSpacingDecoration(3, h, v))
+        }
 
+        // 홈 화면에서는 2개만 선택해도 활성화되게 설정하셨네요! (유지)
         adapter = ArtistGridAdapter { selectedCount ->
-            // 2개 이상 선택해야 완료 활성
             setCtaEnabled(selectedCount >= 2)
         }
         rv.adapter = adapter
@@ -55,22 +62,35 @@ class GenreFragment : Fragment(R.layout.fragment_home_genre) {
 
         btnDone.setOnClickListener {
             if (!btnDone.isEnabled) return@setOnClickListener
-            nav.navigate(R.id.action_genreFragment_to_resultFragment)
+
+            // [수정 포인트] 에러 났던 복잡한 로직을 지우고, 대문자 ID 리스트를 가져옵니다.
+            // ResultFragment가 문자열 리스트(ArrayList<String>)를 받으므로 쉼표 없이 리스트로 추출합니다.
+            val selectedGenres = ArrayList(adapter.getSelectedIdsCsv().split(","))
+
+            val args = Bundle().apply {
+                putString(RecommendArgs.KEY_MOMENT, momentEnum)
+                putString(RecommendArgs.KEY_MOOD, moodEnum)
+                putStringArrayList(RecommendArgs.KEY_ARTISTS, artists)
+                putStringArrayList(RecommendArgs.KEY_GENRES, selectedGenres)
+            }
+
+            nav.navigate(R.id.action_genreFragment_to_resultFragment, args)
         }
     }
 
+    // [중요] 서버 규격에 맞게 ID를 대문자로 통일했습니다.
     private val genreList = listOf(
-        ArtistItem("pop", "팝 (Pop)", imageRes = R.drawable.image4),
-        ArtistItem("kpop", "K-Pop", imageRes = R.drawable.image5),
-        ArtistItem("hiphop", "힙합 / 랩", imageRes = R.drawable.image6),
-        ArtistItem("rnb", "R&B / 소울", imageRes = R.drawable.image7),
-        ArtistItem("indie", "인디 / 얼터너티브", imageRes = R.drawable.image8),
-        ArtistItem("rock", "록 / 메탈", imageRes = R.drawable.image9),
-        ArtistItem("edm", "일렉트로닉 / EDM", imageRes = R.drawable.image10),
-        ArtistItem("jazz", "재즈", imageRes = R.drawable.image11),
-        ArtistItem("classic", "클래식", imageRes = R.drawable.image12),
-        ArtistItem("ost", "OST / 영화음악", imageRes = R.drawable.image13),
-        ArtistItem("lofi", "로파이 / 칠", imageRes = R.drawable.image14),
-        ArtistItem("trot", "트로트", imageRes = R.drawable.image15)
+        ArtistItem("POP", "팝", imageRes = R.drawable.image4),
+        ArtistItem("KPOP", "K-Pop", imageRes = R.drawable.image5),
+        ArtistItem("HIPHOP", "힙합 / 랩", imageRes = R.drawable.image6),
+        ArtistItem("RNB", "R&B / 소울", imageRes = R.drawable.image7),
+        ArtistItem("INDIE", "인디 / 얼터너티브", imageRes = R.drawable.image8),
+        ArtistItem("ROCK", "록 / 메탈", imageRes = R.drawable.image9),
+        ArtistItem("ELECTRONIC", "일렉트로닉", imageRes = R.drawable.image10),
+        ArtistItem("JAZZ", "재즈", imageRes = R.drawable.image11),
+        ArtistItem("CLASSIC", "클래식", imageRes = R.drawable.image12),
+        ArtistItem("OST", "OST / 영화음악", imageRes = R.drawable.image13),
+        ArtistItem("LOFI", "로파이 / 칠", imageRes = R.drawable.image14),
+        ArtistItem("TROT", "트로트", imageRes = R.drawable.image15)
     )
 }

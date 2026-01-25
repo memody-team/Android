@@ -1,22 +1,26 @@
 package com.guru2.memody.recommend.ui
 
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.guru2.memody.R
+import com.guru2.memody.network.RetrofitClient
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class ArtistSearchFragment : Fragment(R.layout.fragment_artist_search) {
 
-    private val allArtists = listOf(
-        "아이유", "AKMU", "태연", "NMIXX", "뉴진스",
-        "데이식스", "10CM", "로제", "헤이즈", "백예린"
-    )               //추후 수정
+    private lateinit var adapter: ArtistSearchAdapter
+    private var searchJob: Job? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -28,42 +32,63 @@ class ArtistSearchFragment : Fragment(R.layout.fragment_artist_search) {
 
         ivBack.setOnClickListener { findNavController().popBackStack() }
 
+        adapter = ArtistSearchAdapter { selectedName ->
+            val nav = findNavController()
+            nav.previousBackStackEntry?.savedStateHandle?.set(
+                ArtistFragment.KEY_SELECTED_ARTIST_NAME,
+                selectedName
+            )
+            nav.popBackStack()
+        }
+
         rv.layoutManager = LinearLayoutManager(requireContext())
+        rv.adapter = adapter
+        rv.visibility = View.VISIBLE
 
-        fun showList(list: List<String>) {
-            rv.adapter = ArtistSearchAdapter(list.take(9)) { selectedName ->
-                val nav = findNavController()
-                nav.previousBackStackEntry?.savedStateHandle?.set(
-                    ArtistFragment.KEY_SELECTED_ARTIST_NAME,
-                    selectedName
-                )
-                nav.popBackStack()
-            }
-            rv.visibility = View.VISIBLE
-        }
-
-        // 검색창 클릭 → 리스트 표시
-        etQuery.setOnClickListener {
-            showList(allArtists)
-        }
-        etQuery.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus) showList(allArtists)
-        }
-
-        // 검색어 입력 시 필터링
+        // 입력할 때마다 서버 호출
         etQuery.addTextChangedListener { editable ->
             val query = editable?.toString().orEmpty().trim()
-            val filtered = if (query.isEmpty()) {
-                allArtists
-            } else {
-                allArtists.filter { it.contains(query, ignoreCase = true) }
+
+            searchJob?.cancel()
+            searchJob = viewLifecycleOwner.lifecycleScope.launch {
+                delay(250)
+
+                if (query.isBlank()) {
+                    adapter.submit(emptyList())
+                    return@launch
+                }
+
+                requestSearch(query)
             }
-            showList(filtered)
         }
 
-        // X 버튼: 검색어만 초기화
         ivClear.setOnClickListener {
             etQuery.text?.clear()
+            adapter.submit(emptyList())
+        }
+    }
+
+    private suspend fun requestSearch(query: String) {
+        try {
+            val resp = RetrofitClient.instance.searchArtist(query)
+            Log.e("ARTIST_SEARCH", "code=${resp.code()} ok=${resp.isSuccessful}")
+
+            if (!resp.isSuccessful) {
+                Log.e("ARTIST_SEARCH", "errorBody=${resp.errorBody()?.string()}")
+                adapter.submit(emptyList())
+                return
+            }
+
+            // 중복 제거 + 최대 9개
+            val list = resp.body().orEmpty()
+                .distinctBy { it.artistName }
+                .take(9)
+
+            adapter.submit(list)
+
+        } catch (e: Exception) {
+            Log.e("ARTIST_SEARCH", "exception", e)
+            adapter.submit(emptyList())
         }
     }
 }
