@@ -24,10 +24,7 @@ class ArtistSearchAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val name = items[position]
         holder.binding.tvName.text = name
-
-        holder.binding.root.setOnClickListener {
-            onClick(name)
-        }
+        holder.binding.root.setOnClickListener { onClick(name) }
     }
 
     override fun getItemCount(): Int = items.size

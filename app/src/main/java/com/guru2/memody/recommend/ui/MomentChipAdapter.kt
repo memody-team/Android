@@ -28,7 +28,6 @@ class MomentChipAdapter(
             false
         )
 
-        // "안 변함" 방지를 위해 LayoutParams를 여기서 강제로 RecyclerView.LayoutParams로 갈아끼움
         val lp = RecyclerView.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT

@@ -19,25 +19,33 @@ class OnboardingDoneFragment : Fragment(R.layout.fragment_onboarding_done) {
         super.onViewCreated(view, savedInstanceState)
 
         val nav = (parentFragment as NavHostFragment).navController
-
         val ivBack = view.findViewById<ImageView>(R.id.ivBack)
         val tvHello = view.findViewById<TextView>(R.id.tvHello)
         val btnStart = view.findViewById<TextView>(R.id.btnStart)
 
         ivBack.setOnClickListener { nav.popBackStack() }
 
-        val nickname = vm.nickname.value.orEmpty()
-        tvHello.text = "반가워요 ${nickname}님!\nMeMody를 시작해볼까요?"
+        // 닉네임을 영어/한글
+        vm.nickname.observe(viewLifecycleOwner) { nickname ->
+            if (!nickname.isNullOrBlank()) {
+                tvHello.text = "반가워요 ${nickname}님!\nMeMody를 시작해볼까요?"
+            } else {
+                tvHello.text = "반가워요!\nMeMody를 시작해볼까요?"
+            }
+        }
 
         btnStart.setOnClickListener {
             // 온보딩 완료 플래그 저장
             SessionStore.setOnboardingDone(requireContext(), true)
 
-            // 채연님 홈 Activity로 이동 (여기만 바꾸면 됨)
-            val intent = Intent(requireContext(), com.guru2.memody.MainActivity::class.java).apply {
+            // 홈 화면(MainActivity)으로 이동하며 이전 기록 삭제
+            val intent = Intent(requireContext(), com.guru2.memody.ui.HomeActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             }
             startActivity(intent)
+
+            // 현재 온보딩 액티비티 종료
+            requireActivity().finish()
         }
     }
 }

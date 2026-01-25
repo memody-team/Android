@@ -32,7 +32,7 @@ class GenreAdapter(
         // 이미지 통일
         holder.binding.imgGenre.setImageResource(R.drawable.dummy_cover_1)
 
-        // 선택 UI (핑크 테두리)
+        // 선택 UI
         holder.binding.cardRoot.setBackgroundResource(
             if (isSelected) R.drawable.bg_genre_card_selected
             else R.drawable.bg_genre_card
