@@ -6,7 +6,6 @@
     android:layout_height="wrap_content"
     android:layout_marginEnd="12dp">
 
-    <!-- ✅ 커버를 CardView로 감싸서 둥글기/크롭 완벽하게 -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardCover"
         android:layout_width="140dp"
@@ -21,7 +20,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <!-- ✅ background 말고 src로 넣어야 centerCrop 적용됨 -->
             <ImageView
                 android:id="@+id/imgAlbum"
                 android:layout_width="0dp"
@@ -33,7 +31,6 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"/>
 
-            <!-- (선택) 위치칩: 피그마 왼쪽처럼 필요하면 켜기 -->
             <TextView
                 android:id="@+id/tvLocation"
                 android:layout_width="wrap_content"
@@ -55,7 +52,6 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- 제목 -->
     <TextView
         android:id="@+id/tvSongTitle"
         android:layout_width="140dp"
@@ -70,7 +66,6 @@
         app:layout_constraintTop_toBottomOf="@id/cardCover"
         app:layout_constraintStart_toStartOf="@id/cardCover"/>
 
-    <!-- 아티스트 -->
     <TextView
         android:id="@+id/tvArtist"
         android:layout_width="140dp"

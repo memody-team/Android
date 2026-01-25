@@ -1,4 +1,8 @@
 package com.guru2.memody.model
 
-class RecommendRequest {
-}
+data class RecommendRequest(
+    val moment: String,
+    val mood: String,
+    val artistNames: List<String>,
+    val genreNames: List<String>
+)

@@ -10,10 +10,10 @@ import com.google.android.material.imageview.ShapeableImageView
 import com.guru2.memody.R
 import com.guru2.memody.recommend.ui.ResultTrackItem
 
-class ResultAdapter(
+class RecommendResultAdapter(
     private val items: List<ResultTrackItem>,
     private val onItemClick: (ResultTrackItem) -> Unit
-) : RecyclerView.Adapter<ResultAdapter.VH>() {
+) : RecyclerView.Adapter<RecommendResultAdapter.VH>() {
 
     inner class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val ivCover: ShapeableImageView = itemView.findViewById(R.id.ivCover)

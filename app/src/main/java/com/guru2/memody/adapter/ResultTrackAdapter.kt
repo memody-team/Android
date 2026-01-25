@@ -1,5 +1,5 @@
-package com.guru2.memody.recommend.ui.
-        
+package com.guru2.memody.adapter
+
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -9,10 +9,10 @@ import com.guru2.memody.databinding.ItemResultTrackBinding
 import com.guru2.memody.recommend.ui.ResultTrackItem
 import kotlin.math.min
 
-class ResultAdapter(
+class ResultTrackAdapter(
     private val items: List<ResultTrackItem>,
     private val onClick: (ResultTrackItem) -> Unit
-) : RecyclerView.Adapter<RecommendResultAdapter.VH>() {
+) : RecyclerView.Adapter<ResultTrackAdapter.VH>() {
 
     inner class VH(val binding: ItemResultTrackBinding) :
         RecyclerView.ViewHolder(binding.root)

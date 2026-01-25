@@ -1,4 +1,8 @@
 package com.guru2.memody.recommend.ui
 
-class RecommendArgs {
+object RecommendArgs {
+    const val KEY_MOMENT = "moment"
+    const val KEY_MOOD = "mood"
+    const val KEY_ARTISTS = "artistNames"
+    const val KEY_GENRES = "genreNames"
 }

@@ -1,7 +1,6 @@
 package com.guru2.memody.network
 
 import com.guru2.memody.model.CommunityDto
-import com.guru2.memody.model.CommunityResponseDto
 import com.guru2.memody.model.LoginRequest
 import com.guru2.memody.model.SignupRequest
 import com.guru2.memody.model.UserIdResponse
@@ -14,6 +13,10 @@ import com.guru2.memody.model.RecordDetailDto
 import com.guru2.memody.model.RecordPinResponseDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+
+import com.guru2.memody.model.RecommendRequest
+import com.guru2.memody.model.RecommendMusicResponseDto
+import com.guru2.memody.model.ArtistResponseDto
 
 interface ApiService {
 
@@ -38,7 +41,6 @@ interface ApiService {
     suspend fun checkNickname(
         @Query("name") name: String
     ): Response<Boolean>
-
 
     // 지역 검색
     @GET("/location/search")
@@ -69,7 +71,19 @@ interface ApiService {
     suspend fun getHome(): Response<HomeDto>
 
     @GET("/music/search")
-    suspend fun searchMusic(@Query("search") search : String) : Response<List<MusicListResponseDto>>
+    suspend fun searchMusic(@Query("search") search: String): Response<List<MusicListResponseDto>>
+
+    // 온보딩-추천곡 (JWT 필요)
+    @POST("/music/recommend")
+    suspend fun recommendMusic(
+        @Body request: RecommendRequest
+    ): Response<List<RecommendMusicResponseDto>>
+
+    //  아티스트 검색 (JWT 필요)
+    @GET("/music/artist")
+    suspend fun searchArtist(
+        @Query("search") search: String
+    ): Response<List<ArtistResponseDto>>
 
     @Multipart
     @POST("/music/record")
@@ -79,20 +93,20 @@ interface ApiService {
     ): Response<RecordPinResponseDto>
 
     @GET("/map/me")
-    suspend fun getMyMap() : Response<List<RecordPinResponseDto>>
+    suspend fun getMyMap(): Response<List<RecordPinResponseDto>>
 
     @GET("/map/other")
-    suspend fun getOtherMap() : Response<List<RecordPinResponseDto>>
+    suspend fun getOtherMap(): Response<List<RecordPinResponseDto>>
 
     @GET("/map/{recordId}")
-    suspend fun getMapDetail(@Path("recordId") recordId : Long) : Response<RecordDetailDto>
+    suspend fun getMapDetail(@Path("recordId") recordId: Long): Response<RecordDetailDto>
 
     @DELETE("/map/{recordId}")
-    suspend fun deleteRecord(@Path("recordId") recordId : Long) : Response<Unit>
+    suspend fun deleteRecord(@Path("recordId") recordId: Long): Response<Unit>
 
     @PATCH("/community/{recordId}/like")
-    suspend fun likeRecord(@Path("recordId") recordId : Long) : Response<LikeDto>
+    suspend fun likeRecord(@Path("recordId") recordId: Long): Response<LikeDto>
 
     @GET("/community")
-    suspend fun getCommunity() : Response<List<CommunityDto>>
+    suspend fun getCommunity(): Response<List<CommunityDto>>
 }

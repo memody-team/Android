@@ -1,4 +1,7 @@
 package com.guru2.memody.model
 
-class ArtistResponseDto {
-}
+data class ArtistResponseDto(
+    val artistId: Long,
+    val artistName: String,
+    val imageUrl: String
+)
