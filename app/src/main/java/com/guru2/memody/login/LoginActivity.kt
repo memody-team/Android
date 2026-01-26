@@ -10,6 +10,7 @@ import android.util.Log
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.guru2.memody.R
@@ -35,23 +36,24 @@ class LoginActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 
+        // 1. 뷰 바인딩
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
         ivClearEmail = findViewById(R.id.ivClearEmail)
         ivTogglePw = findViewById(R.id.ivTogglePw)
         btnLogin = findViewById(R.id.btnLogin)
 
-        // UI 상태 바인딩
+        // 2. UI 초기 상태 및 이벤트 바인딩
         bindPasswordToggle(etPassword, ivTogglePw)
         bindEmailFieldStateAndClear(etEmail, ivClearEmail)
         bindInputState(etPassword)
 
-        // 회원가입 화면 이동
+        // 3. 회원가입 화면 이동
         findViewById<View>(R.id.tvSignup)?.setOnClickListener {
             startActivity(Intent(this, SignupActivity::class.java))
         }
 
-        // 로그인 버튼 클릭 시 서버 통신 실행
+        // 4. 로그인 버튼 클릭 시 서버 통신 실행
         btnLogin.setOnClickListener {
             val email = etEmail.text.toString().trim()
             val pw = etPassword.text.toString()
@@ -60,11 +62,11 @@ class LoginActivity : AppCompatActivity() {
                 try {
                     val resp = api.login(LoginRequest(email, pw))
 
-                    //테스트 지우기!!
-                    Log.d("LOGIN", "code=${resp.code()}, isSuccessful=${resp.isSuccessful}, body=${resp.body()}, error=${resp.errorBody()?.string()}")
-
+                    // [디버깅] 서버 응답 코드 확인
+                    Log.d("LOGIN_FINAL", "Response Code: ${resp.code()}")
 
                     if (resp.isSuccessful) {
+                        // 로그인 성공 시 토큰 저장 및 홈 이동
                         val token = resp.body().orEmpty()
                         if (token.isNotBlank()) {
                             TokenStore(this@LoginActivity).saveToken(token)
@@ -72,29 +74,29 @@ class LoginActivity : AppCompatActivity() {
                             finish()
                             return@launch
                         }
-                    }
-
-                    // 서버 응답 코드에 따른 팝업 분기
-                    when (resp.code()) {
-                        404 -> showEmailErrorPopup()      // 이메일 없음
-                        401 -> showPasswordErrorPopup()   // 비밀번호 틀림
-                        else -> showPasswordErrorPopup()  // 기타 오류도 비밀번호 팝업으로 처리
+                    } else {
+                        // [최종 협의 규격] 에러 코드별 팝업 노출
+                        when (resp.code()) {
+                            404 -> showEmailErrorPopup()      // 이메일 없음
+                            403 -> showPasswordErrorPopup()   // 비밀번호 틀림
+                            else -> {
+                                Toast.makeText(this@LoginActivity, "로그인 정보가 일치하지 않습니다.", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
 
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
-                    Log.e("API_TEST", "login exception", e)
-
-                    // 네트워크 오류 등 예외 발생 시 비밀번호 팝업 표시
-                    if (!isFinishing && !supportFragmentManager.isStateSaved) {
-                        showPasswordErrorPopup()
-                    }
+                    Log.e("API_ERROR", "login exception", e)
+                    Toast.makeText(this@LoginActivity, "서버 연결에 실패했습니다. 네트워크를 확인해주세요.", Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
 
-    // 이메일 오류 팝업
+    /**
+     * 이메일 오류 팝업 (404 Not Found 대응)
+     */
     private fun showEmailErrorPopup() {
         LoginErrorDialog.newInstance(
             title = "잘못된 이메일",
@@ -102,7 +104,9 @@ class LoginActivity : AppCompatActivity() {
         ).show(supportFragmentManager, "email_error")
     }
 
-    // 비밀번호 오류 팝업
+    /**
+     * 비밀번호 오류 팝업 (403 Forbidden 대응)
+     */
     private fun showPasswordErrorPopup() {
         LoginErrorDialog.newInstance(
             title = "비밀번호 오류",
@@ -110,7 +114,7 @@ class LoginActivity : AppCompatActivity() {
         ).show(supportFragmentManager, "pw_error")
     }
 
-    // UI 보조 함수들
+    // --- UI 보조 함수들 ---
 
     private fun bindInputState(et: EditText) {
         et.setOnFocusChangeListener { _, hasFocus ->
