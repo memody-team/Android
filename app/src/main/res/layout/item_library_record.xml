@@ -41,7 +41,7 @@
         android:layout_marginStart="16dp"
         android:layout_marginEnd="8dp"
         android:text="Song Title"
-        android:textColor="#FFFFFF"
+        android:textColor="#F6F7F8"
         android:textSize="17sp"
         android:textStyle="bold"
         android:ellipsize="end"
@@ -55,7 +55,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:text="Artist"
-        android:textColor="#BFC2D6"
+        android:textColor="#AEB1C1"
         android:textSize="14sp"
         android:layout_marginTop="3dp"
         app:layout_constraintStart_toStartOf="@id/tvTitle"
@@ -68,7 +68,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="18dp"
         android:text="리뷰 내용이 들어갑니다..."
-        android:textColor="#E4E5EA"
+        android:textColor="#F6F7F8"
         android:textSize="14sp"
         android:lineSpacingExtra="5dp"
         android:maxLines="3"
@@ -83,7 +83,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:text="2026.01.26 · 지역명"
-        android:textColor="#7A7D8E"
+        android:textColor="#AEB1C1"
         android:textSize="12sp"
         app:layout_constraintTop_toBottomOf="@id/tvContent"
         app:layout_constraintStart_toStartOf="parent"/>
@@ -116,7 +116,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text="스포티파이"
-                android:textColor="#EFEFEF"
+                android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold"/>
         </LinearLayout>
@@ -142,7 +142,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text="애플 뮤직"
-                android:textColor="#EFEFEF"
+                android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold"/>
         </LinearLayout>

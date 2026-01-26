@@ -1,6 +1,7 @@
 package com.guru2.memody.model
 
 data class MyRecordResponseDto(
+    val recordId : Long,
     val title: String,       // 노래 제목
     val artist: String,      // 가수
     val content: String,     // 리뷰/메모 내용

@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
+    android:background="#1B1C23"
     android:paddingTop="16dp">
 
     <androidx.cardview.widget.CardView
@@ -47,7 +47,7 @@
             android:gravity="center"
             android:text="핀한 음악"
             android:textSize="13sp"
-            android:textColor="#FFFFFF"
+            android:textColor="#F6F7F8"
             android:background="@drawable/bg_tab_selected"/>
 
         <TextView

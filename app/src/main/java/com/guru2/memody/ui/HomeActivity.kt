@@ -1,11 +1,13 @@
 package com.guru2.memody.ui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.guru2.memody.R
 import com.guru2.memody.databinding.ActivityMainBinding
 import com.guru2.memody.library.LibraryFragment
+import com.guru2.memody.model.RecordPinResponseDto
 import com.guru2.memody.record.MapFragment
 
 class HomeActivity : AppCompatActivity() {
@@ -67,6 +69,7 @@ class HomeActivity : AppCompatActivity() {
                 else -> false
             }
         }
+        handlePinIntent(intent)
     }
 
     // 선택된 프래그먼트는 보여주고(show), 나머지는 숨기는(hide) 함수
@@ -82,4 +85,24 @@ class HomeActivity : AppCompatActivity() {
         transaction.show(targetFragment)
         transaction.commitAllowingStateLoss()
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent) // 새로운 인텐트로 교체
+        handlePinIntent(intent)
+    }
+
+    private fun handlePinIntent(intent: Intent?) {
+        val pinData = intent?.getSerializableExtra("recordedPin") as? RecordPinResponseDto
+
+        if (pinData != null) {
+            // 1. 강제로 '지도' 탭으로 이동 (이것만 하면 됩니다)
+            binding.bottomNav.selectedItemId = R.id.nav_map
+
+            // 3. 중복 실행 방지
+            intent.removeExtra("recordedPin")
+        }
+    }
+
+
 }

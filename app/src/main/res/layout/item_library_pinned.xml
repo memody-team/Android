@@ -31,7 +31,7 @@
         android:layout_marginStart="12dp"
         android:layout_marginEnd="8dp"
         android:text="Song Title"
-        android:textColor="#FFFFFF"
+        android:textColor="#F6F7F8"
         android:textSize="15sp"
         android:textStyle="bold"
         android:ellipsize="end"
@@ -45,7 +45,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:text="Artist"
-        android:textColor="#9E9E9E"
+        android:textColor="#AEB1C1"
         android:textSize="13sp"
         app:layout_constraintStart_toStartOf="@id/tvTitle"
         app:layout_constraintEnd_toEndOf="@id/tvTitle"
@@ -59,13 +59,14 @@
         app:tint="#9E9E9E"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"/>
+
     <TextView
         android:id="@+id/tvReview"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:text="어찌고 저찌고 리뷰 내용..."
-        android:textColor="#E0E0E0"
+        android:textColor="#F6F7F8"
         android:textSize="14sp"
         android:lineSpacingExtra="4dp"
         app:layout_constraintTop_toBottomOf="@id/cvCover"
@@ -78,7 +79,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="2025.01.08 · 마포구 연남동"
-        android:textColor="#888888"
+        android:textColor="#AEB1C1"
         android:textSize="12sp"
         app:layout_constraintTop_toBottomOf="@id/tvReview"
         app:layout_constraintStart_toStartOf="parent"/>
