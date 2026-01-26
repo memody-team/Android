@@ -36,24 +36,24 @@ class LoginActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 
-        // 1. 뷰 바인딩
+        // 뷰 바인딩
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
         ivClearEmail = findViewById(R.id.ivClearEmail)
         ivTogglePw = findViewById(R.id.ivTogglePw)
         btnLogin = findViewById(R.id.btnLogin)
 
-        // 2. UI 초기 상태 및 이벤트 바인딩
+        // UI 초기 상태 및 이벤트 바인딩
         bindPasswordToggle(etPassword, ivTogglePw)
         bindEmailFieldStateAndClear(etEmail, ivClearEmail)
         bindInputState(etPassword)
 
-        // 3. 회원가입 화면 이동
+        // 회원가입 화면 이동
         findViewById<View>(R.id.tvSignup)?.setOnClickListener {
             startActivity(Intent(this, SignupActivity::class.java))
         }
 
-        // 4. 로그인 버튼 클릭 시 서버 통신 실행
+        // 로그인 버튼 클릭 시 서버 통신 실행
         btnLogin.setOnClickListener {
             val email = etEmail.text.toString().trim()
             val pw = etPassword.text.toString()
@@ -62,7 +62,7 @@ class LoginActivity : AppCompatActivity() {
                 try {
                     val resp = api.login(LoginRequest(email, pw))
 
-                    // [디버깅] 서버 응답 코드 확인
+                    // 서버 응답 코드 확인
                     Log.d("LOGIN_FINAL", "Response Code: ${resp.code()}")
 
                     if (resp.isSuccessful) {
@@ -75,7 +75,7 @@ class LoginActivity : AppCompatActivity() {
                             return@launch
                         }
                     } else {
-                        // [최종 협의 규격] 에러 코드별 팝업 노출
+                        // 에러 코드별 팝업 노출
                         when (resp.code()) {
                             404 -> showEmailErrorPopup()      // 이메일 없음
                             403 -> showPasswordErrorPopup()   // 비밀번호 틀림
@@ -94,9 +94,7 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * 이메일 오류 팝업 (404 Not Found 대응)
-     */
+    //이메일 오류 팝업 (404 Not Found 대응)
     private fun showEmailErrorPopup() {
         LoginErrorDialog.newInstance(
             title = "잘못된 이메일",
@@ -104,9 +102,9 @@ class LoginActivity : AppCompatActivity() {
         ).show(supportFragmentManager, "email_error")
     }
 
-    /**
-     * 비밀번호 오류 팝업 (403 Forbidden 대응)
-     */
+
+    // 비밀번호 오류 팝업 (403 Forbidden 대응)
+
     private fun showPasswordErrorPopup() {
         LoginErrorDialog.newInstance(
             title = "비밀번호 오류",
@@ -114,7 +112,7 @@ class LoginActivity : AppCompatActivity() {
         ).show(supportFragmentManager, "pw_error")
     }
 
-    // --- UI 보조 함수들 ---
+    // UI 보조 함수들
 
     private fun bindInputState(et: EditText) {
         et.setOnFocusChangeListener { _, hasFocus ->
