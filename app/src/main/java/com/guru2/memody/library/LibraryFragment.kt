@@ -160,7 +160,7 @@ class LibraryFragment : Fragment() {
     private fun removePinnedMusic(item: MyRecordResponseDto) {
         lifecycleScope.launch {
             try {
-                val response = RetrofitClient.instance.deleteRecord(item.rec) // API 호출
+                val response = RetrofitClient.instance.deleteRecord(item.recordId) // API 호출
                 if (response.isSuccessful) {
                     Toast.makeText(requireContext(), "${item.title} 삭제 완료", Toast.LENGTH_SHORT).show()
 
