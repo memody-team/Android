@@ -10,7 +10,7 @@ import com.guru2.memody.model.MusicListResponseDto
 
 class LikedMusicAdapter(
     private val items: List<MusicListResponseDto>,
-    private val onRemoveClick: (MusicListResponseDto) -> Unit // 삭제 버튼 클릭 이벤트
+    private val onRemoveClick: (MusicListResponseDto) -> Unit
 ) : RecyclerView.Adapter<LikedMusicAdapter.ViewHolder>() {
 
     inner class ViewHolder(val binding: ItemLibraryLikedBinding) : RecyclerView.ViewHolder(binding.root) {
@@ -20,7 +20,7 @@ class LikedMusicAdapter(
 
             Glide.with(itemView.context)
                 .load(item.thumbnailUrl)
-                .placeholder(R.drawable.img_album_art_placeholder) // 플레이스홀더 없으면 R.color.darker_gray 등 사용
+                .placeholder(R.drawable.img_album_art_placeholder)
                 .centerCrop()
                 .into(binding.ivThumb)
 

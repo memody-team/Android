@@ -65,11 +65,9 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireContext())
 
-        // 지도 객체 가져오기
         val mapFragment = childFragmentManager.findFragmentById(R.id.mapFragment) as SupportMapFragment
         mapFragment.getMapAsync(this)
 
-        // 1. 내 핀 버튼 리스너
         binding.btnMyPin.setOnClickListener {
             if (currentMode != Mode.MY) {
                 currentMode = Mode.MY
@@ -81,7 +79,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             }
         }
 
-        // 2. 다른 유저 핀 버튼 리스너
         binding.btnOtherPin.setOnClickListener {
             if (currentMode != Mode.OTHER) {
                 currentMode = Mode.OTHER
@@ -162,7 +159,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
                 } catch (e: Exception) {
                     Log.e("MapClick", "API 호출 실패", e)
-                    // ★★★ [수정 1-1] 여기도 체크 (Context가 필요하므로)
                     if (context != null) {
                         Toast.makeText(requireContext(), "네트워크 오류가 발생했습니다.", Toast.LENGTH_SHORT).show()
                     }
@@ -175,7 +171,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
         fetchAndShowPins()
     }
 
-    // ★ 마커 클릭 시 처리 로직
     private fun handleMarkerClick(clickedMarker: Marker, pinData: RecordDetailDto) {
 
         binding.fabAddPin.visibility = View.GONE
@@ -189,20 +184,16 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
         }
         selectedMarker = clickedMarker
 
-        // 2. 클릭된 마커를 크게 만듦 (비동기 처리)
         lifecycleScope.launch {
             val bigBitmap = BitmapUtil.createBitmapFromView(requireContext(), pinData.thumbnail, isSelected = true)
             clickedMarker.setIcon(BitmapDescriptorFactory.fromBitmap(bigBitmap))
-            // 마커를 맨 앞으로 가져옴
             clickedMarker.zIndex = 1.0f
         }
 
-        // 3. 나머지 마커 숨기기
         activeMarkers.forEach { marker ->
             marker.isVisible = (marker == clickedMarker)
         }
 
-        // 4. 지도 카메라를 살짝 이동 (마커가 바텀시트에 가려지지 않게 위로)
         val cameraUpdate = CameraUpdateFactory.newLatLng(
             LatLng(
                 clickedMarker.position.latitude - 0.002,
@@ -211,11 +202,9 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
         )
         googleMap.animateCamera(cameraUpdate)
 
-        // 5. 바텀시트(오버레이) 데이터 채우고 보이기
         showPinOverlay(pinData)
     }
 
-    // ★ 지도 상태 초기화 (모든 핀 보이기 + 크기 복구)
     private fun resetMapState() {
         binding.fabAddPin.visibility = View.VISIBLE
         binding.pinOverlay.root.visibility = View.GONE
@@ -251,7 +240,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                     getOtherUserPins()
                 }
 
-                // ★★★ [수정 2] 뷰가 살아있는지 체크
                 if (_binding == null) return@launch
 
                 if (!pinList.isNullOrEmpty()) {
@@ -309,9 +297,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
 
         if (hasThumbnail || hasImages) {
             binding.pinOverlay.scrollImages.visibility = View.VISIBLE
-            // 패딩 조절 코드 삭제함 (XML에서 처리)
-
-            // A. 앨범 아트
             if (hasThumbnail) {
                 binding.pinOverlay.ivAlbumArt.visibility = View.VISIBLE
                 Glide.with(this).load(detail.thumbnail).centerCrop().into(binding.pinOverlay.ivAlbumArt)
@@ -319,12 +304,10 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                 binding.pinOverlay.ivAlbumArt.visibility = View.GONE
             }
 
-            // B. 추가 이미지
             detail.imageUrls?.forEach { relativePath ->
                 val view = layoutInflater.inflate(R.layout.item_overlay_image, container, false)
                 val iv = view.findViewById<ImageView>(R.id.ivImage)
 
-                // URL 처리
                 val fullUrl = if (relativePath.startsWith("http")) relativePath
                 else "${RetrofitClient.BASE_URL}${relativePath.removePrefix("/")}"
 
@@ -333,7 +316,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                 container.addView(view)
             }
 
-            // 첫 번째 카드(앨범아트) visibility 처리
             val firstCard = container.getChildAt(0)
             firstCard.visibility = if(hasThumbnail) View.VISIBLE else View.GONE
 
@@ -341,7 +323,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
             binding.pinOverlay.scrollImages.visibility = View.GONE
         }
 
-        // 뮤직 앱 버튼 리스너
         binding.pinOverlay.btnSpotify.setOnClickListener {
             Toast.makeText(requireContext(), "스포티파이로 이동합니다.", Toast.LENGTH_SHORT).show()
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.spotifyUrl))
@@ -368,7 +349,6 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
                     try {
                         val response = RetrofitClient.instance.deleteRecord(detail.recordId)
 
-                        // ★★★ 체크!
                         if (_binding == null) return@launch
 
                         if (response.isSuccessful) {

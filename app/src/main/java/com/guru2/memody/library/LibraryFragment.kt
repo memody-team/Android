@@ -107,7 +107,7 @@ class LibraryFragment : Fragment() {
         binding.rvLibrary.apply {
             layoutManager = LinearLayoutManager(context)
             adapter = LikedMusicAdapter(items) { item ->
-                Toast.makeText(context, "${item.name} 삭제 클릭됨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "${item.name} 삭제", Toast.LENGTH_SHORT).show()
             }
         }
     }
