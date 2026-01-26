@@ -1,5 +1,6 @@
 package com.guru2.memody.recommend.ui
 
+import android.app.Activity
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -26,8 +27,15 @@ class ResultFragment : Fragment(R.layout.fragment_recommend_result) {
 
         rv.layoutManager = LinearLayoutManager(requireContext())
 
-        ivBack.setOnClickListener { requireActivity().finish() }
-        btnHome.setOnClickListener { requireActivity().finish() }
+        ivBack.setOnClickListener {
+            requireActivity().setResult(Activity.RESULT_CANCELED)
+            requireActivity().finish()
+        }
+
+        btnHome.setOnClickListener {
+            requireActivity().setResult(Activity.RESULT_OK)
+            requireActivity().finish()
+        }
 
         requestRecommend(rv)
     }

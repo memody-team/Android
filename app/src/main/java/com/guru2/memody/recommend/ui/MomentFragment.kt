@@ -11,7 +11,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.guru2.memody.R
 
-class MomentFragment : Fragment(R.layout.fragment_onboarding_choice) {
+class MomentFragment : Fragment(R.layout.fragment_home_moment) {
 
     private val moments = listOf(
         "출근 중", "등교 중", "산책 중",

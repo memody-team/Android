@@ -84,21 +84,21 @@ class OnboardingArtistFragment : Fragment(R.layout.fragment_onboarding_artist) {
 
     // 명세 16명
     private val artists = listOf(
-        ArtistItem("iu", "아이유", imageRes = null),
-        ArtistItem("newjeans", "NewJeans", imageRes = null),
-        ArtistItem("seventeen", "세븐틴", imageRes = null),
-        ArtistItem("gidle", "(여자)아이들", imageRes = null),
-        ArtistItem("taylor", "Taylor Swift", imageRes = null),
-        ArtistItem("billie", "Billie Eilish", imageRes = null),
-        ArtistItem("ariana", "Ariana Grande", imageRes = null),
-        ArtistItem("weeknd", "The Weeknd", imageRes = null),
-        ArtistItem("silica", "실리카겔", imageRes = null),
-        ArtistItem("yerin", "백예린", imageRes = null),
-        ArtistItem("akmu", "AKMU", imageRes = null),
-        ArtistItem("lauv", "Lauv", imageRes = null),
-        ArtistItem("yoasobi", "YOASOBI", imageRes = null),
-        ArtistItem("olivia", "Olivia Rodrigo", imageRes = null),
-        ArtistItem("ive", "IVE", imageRes = null),
-        ArtistItem("zico", "ZICO", imageRes = null)
+        ArtistItem("taylor_swift", "Taylor Swift", imageRes = R.drawable.image16),
+        ArtistItem("newjeans", "NewJeans", imageRes = R.drawable.image20),
+        ArtistItem("seventeen", "세븐틴", imageRes = R.drawable.image25),
+
+        ArtistItem("yoasobi", "YOASOBI", imageRes = R.drawable.image17),
+        ArtistItem("rose", "ROSE", imageRes = R.drawable.image22),
+        ArtistItem("baekyerin", "백예린", imageRes = R.drawable.image26),
+
+        ArtistItem("illit", "ILLIT", imageRes = R.drawable.image18),
+        ArtistItem("the_cardigans", "카더가든", imageRes = R.drawable.image21),
+        ArtistItem("iu", "아이유", imageRes = R.drawable.image24),
+
+        ArtistItem("official_higedandism", "OFFICIAL HIGEDANDISM", imageRes = R.drawable.image19),
+        ArtistItem("jannabi", "잔나비", imageRes = R.drawable.image23),
+        ArtistItem("katseye", "KATSEYE", imageRes = R.drawable.image27)
     )
+
 }

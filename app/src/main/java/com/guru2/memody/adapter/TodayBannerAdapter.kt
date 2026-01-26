@@ -22,7 +22,8 @@ class TodayBannerAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         holder.binding.cardBanner.setOnClickListener { onClickGo() }
-        holder.binding.btnGo.setOnClickListener { onClickGo() }
+        holder.binding.btnGoCircle.setOnClickListener { onClickGo() }
+        holder.binding.tvGo.setOnClickListener { onClickGo() } // 텍스트도 같이 클릭되게
     }
 
     override fun getItemCount(): Int = 1

@@ -1,16 +1,17 @@
 package com.guru2.memody.ui
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.guru2.memody.R
 import com.guru2.memody.adapter.HomeMusicAdapter
 import com.guru2.memody.adapter.TodayBannerAdapter
 import com.guru2.memody.databinding.FragmentHomeBinding
@@ -31,6 +32,14 @@ class HomeFragment : Fragment() {
 
     private lateinit var todayBannerAdapter: TodayBannerAdapter
 
+    // 추천 플로우(Activity) 종료 후, 추천 완료 시에만 홈 상태를 최신화하기 위한 결과 기반 갱신
+    private val recommendLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                fetchHome()
+            }
+        }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -44,13 +53,15 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.sectionToday.visibility = View.GONE
+
         binding.imgSearch.setOnClickListener {
             startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
         }
 
         binding.imgRecentChevron.setOnClickListener {
-            startActivity((Intent(requireContext(), RecentMusicActivity::class.java)))
+            startActivity(Intent(requireContext(), RecentMusicActivity::class.java))
         }
+
         binding.imgArtistChevron.setOnClickListener {
             val intent = Intent(context, ArtistDetailActivity::class.java)
             startActivity(intent)
@@ -58,8 +69,9 @@ class HomeFragment : Fragment() {
 
         todayBannerAdapter = TodayBannerAdapter(
             onClickGo = {
-                startActivity(Intent(requireContext(), RecommendOnboardingActivity::class.java))
-
+                recommendLauncher.launch(
+                    Intent(requireContext(), RecommendOnboardingActivity::class.java)
+                )
             }
         )
 
@@ -142,6 +154,7 @@ class HomeFragment : Fragment() {
             openTrackDetail(item.musicId)
         }
 
+        // 앨범 추천
         val albumItems = home.albumRecommends.orEmpty().map {
             HomeMusicItem(
                 musicId = it.musicId.toLong(),
@@ -150,13 +163,13 @@ class HomeFragment : Fragment() {
                 thumbnailUrl = it.thumbnailUrl
             )
         }
-
         setupHorizontal(binding.rvAlbum, albumItems) { item ->
             openAlbumDetail(item.musicId)
         }
 
         binding.tvArtistName.text = home.artistName
 
+        // 아티스트 추천
         val artistItems = home.artistRecommends.orEmpty().map {
             HomeMusicItem(
                 musicId = it.musicId.toLong(),
@@ -176,7 +189,7 @@ class HomeFragment : Fragment() {
         startActivity(intent)
     }
 
-    private fun openAlbumDetail(albumId : Long) {
+    private fun openAlbumDetail(albumId: Long) {
         val intent = Intent(requireContext(), AlbumDetailActivity::class.java)
         intent.putExtra("albumId", albumId)
         startActivity(intent)
@@ -196,6 +209,4 @@ class HomeFragment : Fragment() {
         super.onDestroyView()
         _binding = null
     }
-
-
 }
