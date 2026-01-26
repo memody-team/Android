@@ -28,52 +28,58 @@
 
         <TextView
             android:id="@+id/tvTitle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="140dp"
+            android:layout_marginTop="25dp"
+            android:layout_marginEnd="18dp"
+            android:fontFamily="@font/pretendard_bold"
             android:text="오늘의 데일리 추천곡 받기"
             android:textColor="#FFFFFF"
-            android:textSize="21sp"
-            android:textStyle="bold"
-            android:layout_marginStart="130dp"
-            android:layout_marginTop="30dp"
+            android:textSize="20sp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:includeFontPadding="false"
             app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"/>
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/btnGo"
-            android:layout_width="86dp"
-            android:layout_height="30dp"
+
+
+        <TextView
+            android:id="@+id/tvGo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="바로가기"
+            android:textColor="#FFF4E5"
+            android:textSize="14sp"
+            android:fontFamily="@font/pretendard_semibold"
+            android:includeFontPadding="false"
             android:layout_marginEnd="12dp"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_go_button"
+            app:layout_constraintEnd_toStartOf="@+id/btnGoCircle"
+            app:layout_constraintTop_toTopOf="@+id/btnGoCircle"
+            app:layout_constraintBottom_toBottomOf="@+id/btnGoCircle"/>
+
+        <FrameLayout
+            android:id="@+id/btnGoCircle"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="18dp"
+            android:layout_marginBottom="25dp"
+            android:background="@drawable/bg_circle_banner"
+            android:clickable="true"
+            android:focusable="true"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintBottom_toBottomOf="parent">
-
-            <TextView
-                android:id="@+id/tvGo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="바로가기"
-                android:textColor="#111217"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:layout_marginStart="12dp"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"/>
 
             <ImageView
                 android:id="@+id/imgArrow"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
-                android:src="@drawable/ic_chevron_right"
-                android:tint="#111217"
-                android:layout_marginEnd="8dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"/>
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
+                android:layout_gravity="center"
+                android:src="@drawable/arrowright"
+                app:tint="#FFFFFF" />
+        </FrameLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

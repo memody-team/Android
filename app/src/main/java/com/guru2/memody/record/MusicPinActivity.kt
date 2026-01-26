@@ -143,7 +143,7 @@ class MusicPinActivity : AppCompatActivity() {
             }
         } // locationCurrent 리스너 끝
 
-        // 2. "음악 핀하기" 버튼 클릭 시 -> 업로드 수행 (여기로 뺐습니다!)
+        // 2. "음악 핀하기" 버튼 클릭 시 -> 업로드 수행
         btnSubmit.setOnClickListener {
             val content = etMemo.text.toString()
 
@@ -193,9 +193,11 @@ class MusicPinActivity : AppCompatActivity() {
 
                 if (response.isSuccessful) {
                     Toast.makeText(this@MusicPinActivity, "업로드 성공!", Toast.LENGTH_SHORT).show()
+                    val data = response.body()
 
                     val intent = Intent(this@MusicPinActivity, HomeActivity::class.java)
                     intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    intent.putExtra("recordedPin", data)
                     startActivity(intent)
                     finish()
                 } else {

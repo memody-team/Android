@@ -68,6 +68,7 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
         val mapFragment = childFragmentManager.findFragmentById(R.id.mapFragment) as SupportMapFragment
         mapFragment.getMapAsync(this)
 
+
         binding.btnMyPin.setOnClickListener {
             if (currentMode != Mode.MY) {
                 currentMode = Mode.MY
@@ -113,6 +114,12 @@ class MapFragment : Fragment(R.layout.fragment_map), OnMapReadyCallback {
         }
 
         applyModeUI()
+    }
+
+    fun addPinToMap(pinData: RecordPinResponseDto) {
+        if (isAdded && context != null) {
+            fetchAndShowPins()
+        }
     }
 
     override fun onMapReady(map: GoogleMap) {

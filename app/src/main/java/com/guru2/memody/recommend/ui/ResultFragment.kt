@@ -1,14 +1,20 @@
 package com.guru2.memody.recommend.ui
 
+import android.app.Activity
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.memody.recommend.ui.TrackItem
 import com.guru2.memody.R
+import com.guru2.memody.adapter.RecommendResultAdapter
+import com.guru2.memody.model.RecommendRequest
+import com.guru2.memody.network.RetrofitClient
+import kotlinx.coroutines.launch
 
 class ResultFragment : Fragment(R.layout.fragment_recommend_result) {
 
@@ -19,31 +25,63 @@ class ResultFragment : Fragment(R.layout.fragment_recommend_result) {
         val btnHome = view.findViewById<TextView>(R.id.btnHome)
         val rv = view.findViewById<RecyclerView>(R.id.rvTracks)
 
-        val mock = listOf(
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10),
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10),
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10),
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10),
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10),
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10),
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10),
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10), // 여기가 문제였습니다
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10),
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10),
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10),
-            TrackItem("with the IE (way up)", "제니", R.drawable.image10)
-        )
-
         rv.layoutManager = LinearLayoutManager(requireContext())
-        rv.adapter = ResultAdapter(mock) {
-            // 클릭 이벤트 처리 로직
+
+        ivBack.setOnClickListener {
+            requireActivity().setResult(Activity.RESULT_CANCELED)
+            requireActivity().finish()
         }
 
-        ivBack.setOnClickListener { goHome() }
-        btnHome.setOnClickListener { goHome() }
+        btnHome.setOnClickListener {
+            requireActivity().setResult(Activity.RESULT_OK)
+            requireActivity().finish()
+        }
+
+        requestRecommend(rv)
     }
 
-    private fun goHome() {
-        requireActivity().finish()
+    private fun requestRecommend(rv: RecyclerView) {
+        val moment = arguments?.getString(RecommendArgs.KEY_MOMENT).orEmpty()
+        val mood = arguments?.getString(RecommendArgs.KEY_MOOD).orEmpty()
+        val artists = arguments?.getStringArrayList(RecommendArgs.KEY_ARTISTS) ?: arrayListOf()
+        val genres = arguments?.getStringArrayList(RecommendArgs.KEY_GENRES) ?: arrayListOf()
+
+        val request = RecommendRequest(
+            moment = moment,
+            mood = mood,
+            artistNames = artists,
+            genreNames = genres
+        )
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val resp = RetrofitClient.instance.recommendMusic(request)
+                Log.e("RECOMMEND", "code=${resp.code()} ok=${resp.isSuccessful}")
+
+                if (!resp.isSuccessful) {
+                    Log.e("RECOMMEND", "errorBody=${resp.errorBody()?.string()}")
+                    rv.adapter = RecommendResultAdapter(emptyList()) { }
+                    return@launch
+                }
+
+                val body = resp.body().orEmpty()
+
+                val items = body.map { dto ->
+                    ResultTrackItem(
+                        id = dto.musicId.toString(),
+                        title = dto.name,
+                        artist = dto.artist,
+                        thumbnailUrl = dto.thumbnailUrl
+                    )
+                }
+
+                rv.adapter = RecommendResultAdapter(items) { _ ->
+                }
+
+            } catch (e: Exception) {
+                Log.e("RECOMMEND", "exception", e)
+                rv.adapter = RecommendResultAdapter(emptyList()) { }
+            }
+        }
     }
 }

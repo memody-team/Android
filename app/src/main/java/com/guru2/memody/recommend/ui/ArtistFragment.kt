@@ -28,6 +28,9 @@ class ArtistFragment : Fragment(R.layout.fragment_home_choice) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        val momentEnum = arguments?.getString(RecommendArgs.KEY_MOMENT).orEmpty()
+        val moodEnum = arguments?.getString(RecommendArgs.KEY_MOOD).orEmpty()
+
         val ivBack = view.findViewById<ImageView>(R.id.ivBack)
         btnNext = view.findViewById(R.id.btnNext)
         rvChips = view.findViewById(R.id.rvArtistChips)
@@ -36,11 +39,8 @@ class ArtistFragment : Fragment(R.layout.fragment_home_choice) {
 
         chipAdapter = ArtistChipAdapter(
             onAddClick = {
-                if (selectedArtists.size >= MAX_SELECT) {
-                    showMaxMessage()
-                } else {
-                    goToSearch()
-                }
+                if (selectedArtists.size >= MAX_SELECT) showMaxMessage()
+                else goToSearch()
             },
             onRemoveClick = { name ->
                 selectedArtists.remove(name)
@@ -66,18 +66,16 @@ class ArtistFragment : Fragment(R.layout.fragment_home_choice) {
             if (selectedArtists.size < MIN_NEXT) return@setOnClickListener
 
             val args = Bundle().apply {
-                putStringArrayList("selectedArtists", ArrayList(selectedArtists))
+                putString(RecommendArgs.KEY_MOMENT, momentEnum)
+                putString(RecommendArgs.KEY_MOOD, moodEnum)
+                putStringArrayList(RecommendArgs.KEY_ARTISTS, ArrayList(selectedArtists))
             }
-            findNavController().navigate(
-                R.id.action_artistFragment_to_genreFragment,
-                args
-            )
+            findNavController().navigate(R.id.action_artistFragment_to_genreFragment, args)
         }
     }
 
     private fun observeFromSearch() {
         val handle = findNavController().currentBackStackEntry?.savedStateHandle ?: return
-
         handle.getLiveData<String>(KEY_SELECTED_ARTIST_NAME)
             .observe(viewLifecycleOwner) { name ->
                 if (name.isNullOrBlank()) return@observe
@@ -87,7 +85,6 @@ class ArtistFragment : Fragment(R.layout.fragment_home_choice) {
                 selectedArtists.add(name)
                 renderChips()
                 updateNextState()
-
                 handle.remove<String>(KEY_SELECTED_ARTIST_NAME)
             }
     }
@@ -101,28 +98,15 @@ class ArtistFragment : Fragment(R.layout.fragment_home_choice) {
         btnNext.isEnabled = enabled
         btnNext.isClickable = enabled
         btnNext.isFocusable = enabled
-        btnNext.setBackgroundResource(
-            if (enabled) R.drawable.bg_next_enabled
-            else R.drawable.bg_next_disabled
-        )
-        btnNext.setTextColor(
-            requireContext().getColor(
-                if (enabled) R.color.white else R.color.gray_30
-            )
-        )
+        btnNext.setBackgroundResource(if (enabled) R.drawable.bg_next_enabled else R.drawable.bg_next_disabled)
+        btnNext.setTextColor(requireContext().getColor(if (enabled) R.color.white else R.color.gray_30))
     }
 
     private fun goToSearch() {
-        findNavController().navigate(
-            R.id.action_artistFragment_to_artistSearchFragment
-        )
+        findNavController().navigate(R.id.action_artistFragment_to_artistSearchFragment)
     }
 
     private fun showMaxMessage() {
-        Snackbar.make(
-            requireView(),
-            "최대 9명까지 선택 가능해요.",
-            Snackbar.LENGTH_SHORT
-        ).show()
+        Snackbar.make(requireView(), "최대 9명까지 선택 가능해요.", Snackbar.LENGTH_SHORT).show()
     }
 }

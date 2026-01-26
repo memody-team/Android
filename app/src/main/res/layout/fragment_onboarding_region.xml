@@ -121,7 +121,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:src="@drawable/ic_search"
-                android:tint="#AEB1C1"
+                app:tint="#AEB1C1"
                 android:contentDescription="@null"/>
         </LinearLayout>
 
