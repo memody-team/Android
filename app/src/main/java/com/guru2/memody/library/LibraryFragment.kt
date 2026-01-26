@@ -36,6 +36,13 @@ class LibraryFragment : Fragment() {
         return binding.root
     }
 
+    private lateinit var likedMusicList: MutableList<MusicListResponseDto>
+    private lateinit var likedAdapter: LikedMusicAdapter
+    private lateinit var pinnedMusicList: MutableList<MyRecordResponseDto>
+    private lateinit var pinnedAdapter: MyRecordAdapter
+
+
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -104,27 +111,71 @@ class LibraryFragment : Fragment() {
     }
 
     private fun setupLikedRecyclerView(items: List<MusicListResponseDto>) {
+        likedMusicList = items.toMutableList() // 리스트를 Mutable로 변환
+        likedAdapter = LikedMusicAdapter(likedMusicList) { item ->
+            removeLikedMusic(item) // Adapter 클릭 시 API 호출
+        }
+
         binding.rvLibrary.apply {
             layoutManager = LinearLayoutManager(context)
-            adapter = LikedMusicAdapter(items) { item ->
-                Toast.makeText(context, "${item.name} 삭제", Toast.LENGTH_SHORT).show()
-            }
+            adapter = likedAdapter
         }
     }
+
 
     private fun setupRecyclerView(items: List<MyRecordResponseDto>) {
+        pinnedMusicList = items.toMutableList()
+        pinnedAdapter = MyRecordAdapter(pinnedMusicList) { action, item ->
+            when (action) {
+                "EDIT" -> Toast.makeText(context, "${item.title} 수정", Toast.LENGTH_SHORT).show()
+                "DELETE" -> removePinnedMusic(item) // API 호출
+            }
+        }
+
         binding.rvLibrary.apply {
             layoutManager = LinearLayoutManager(context)
+            adapter = pinnedAdapter
+        }
+    }
 
-            adapter = MyRecordAdapter(items) { action, item ->
-                when (action) {
-                    "EDIT" -> Toast.makeText(context, "${item.title} 수정", Toast.LENGTH_SHORT).show()
-                    "DELETE" -> Toast.makeText(context, "${item.title} 삭제", Toast.LENGTH_SHORT)
-                        .show()
+
+    private fun removeLikedMusic(item: MusicListResponseDto) {
+        lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.instance.likeMusic(item.musicId) // API 호출
+                if (response.isSuccessful) {
+                    Toast.makeText(requireContext(), "${item.name} 삭제 완료", Toast.LENGTH_SHORT).show()
+
+                    likedMusicList.remove(item)         // 리스트에서 삭제
+                    likedAdapter.notifyDataSetChanged() // RecyclerView 갱신
+                } else {
+                    Toast.makeText(requireContext(), "삭제 실패", Toast.LENGTH_SHORT).show()
                 }
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "삭제 실패: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
+
+    private fun removePinnedMusic(item: MyRecordResponseDto) {
+        lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.instance.deleteRecord(item.rec) // API 호출
+                if (response.isSuccessful) {
+                    Toast.makeText(requireContext(), "${item.title} 삭제 완료", Toast.LENGTH_SHORT).show()
+
+                    pinnedMusicList.remove(item)        // 리스트에서 제거
+                    pinnedAdapter.notifyDataSetChanged() // RecyclerView 갱신
+                } else {
+                    Toast.makeText(requireContext(), "삭제 실패", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "삭제 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+
 
     override fun onDestroyView() {
         super.onDestroyView()
