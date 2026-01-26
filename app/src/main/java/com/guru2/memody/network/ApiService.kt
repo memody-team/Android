@@ -22,6 +22,7 @@ import okhttp3.RequestBody
 import com.guru2.memody.model.RecommendRequest
 import com.guru2.memody.model.RecommendMusicResponseDto
 import com.guru2.memody.model.ArtistResponseDto
+import com.guru2.memody.model.PatchRegionRequest
 
 interface ApiService {
 
@@ -52,10 +53,11 @@ interface ApiService {
     suspend fun searchRegion(@Query("region") region: String?): Response<List<String>>
 
     // 온보딩 지역 PATCH
+    @Headers("No-Auth: true")
     @PATCH("/auth/region")
     suspend fun patchRegion(
-        @Query("region") region: String,
-        @Query("userId") userId: Long
+        @Query("userId") userId: Long,
+        @Body body: PatchRegionRequest
     ): Response<String>
 
     // 온보딩 아티스트 PATCH
