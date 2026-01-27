@@ -13,8 +13,6 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
 
-        // ✅ 네이버 지도 SDK 저장소
-        maven("https://repository.map.naver.com/archive/maven")
     }
 }
 

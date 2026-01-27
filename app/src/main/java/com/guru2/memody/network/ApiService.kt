@@ -92,6 +92,7 @@ interface ApiService {
         @Query("search") search: String
     ): Response<List<ArtistResponseDto>>
 
+    // 음악 기록
     @Multipart
     @POST("/music/record")
     suspend fun recordMusic(
@@ -99,42 +100,55 @@ interface ApiService {
         @Part images: List<MultipartBody.Part>?
     ): Response<RecordPinResponseDto>
 
+    // 지도: 내 핀 보기
     @GET("/map/me")
     suspend fun getMyMap(): Response<List<RecordPinResponseDto>>
 
+    // 지도: 다른 유저 핀 보기
     @GET("/map/other")
     suspend fun getOtherMap(): Response<List<RecordPinResponseDto>>
 
+    // 지도: 핀 상세보기
     @GET("/map/{recordId}")
     suspend fun getMapDetail(@Path("recordId") recordId: Long): Response<RecordDetailDto>
 
+    // 기록 삭제
     @DELETE("/map/{recordId}")
     suspend fun deleteRecord(@Path("recordId") recordId: Long): Response<Unit>
 
+    // 기록 좋아요
     @PATCH("/community/{recordId}/like")
     suspend fun likeRecord(@Path("recordId") recordId: Long): Response<LikeDto>
 
+    // 커뮤니티 보기
     @GET("/community")
     suspend fun getCommunity() : Response<List<CommunityDto>>
 
+    // 음악 좋아요
     @PATCH("/music/{musicId}/like")
     suspend fun likeMusic(@Path("musicId") musicId : Long) : Response<LikeDto>
 
+    // 음악 상세보기
     @GET("/music/{musicId}")
     suspend fun getMusicDetail(@Path("musicId") musicId : Long) : Response<MusicDetailDto>
 
+    // 최근 저장한 곡 보기
     @GET("/music/pin")
     suspend fun getPinnedMusics() : Response<List<PinnedListDto>>
 
+    // 앨범 상세보기
     @GET("/music/album/{albumId}")
     suspend fun getAlbumDetail(@Path("albumId") albumId : Long) : Response<AlbumDetailDto>
 
+    // 오늘의 아티스트 추천곡 보기
     @GET("/music/today/artist")
     suspend fun getArtistToday() : Response<ArtistRecommendDto>
 
+    // 라이브러리: 핀한 음악
     @GET("/library/pin")
     suspend fun getMyPin() : Response<List<MyRecordResponseDto>>
 
+    // 라이브러리: 좋아요한 음악
     @GET("/library/like")
     suspend fun getLikedMusic() : Response<List<MusicListResponseDto>>
 
