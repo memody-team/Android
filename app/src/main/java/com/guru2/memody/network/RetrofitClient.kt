@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
+    // 백엔드 통신용 ngrok url
     const val BASE_URL =
         "https://nathalie-photospectroscopical-nonconnubially.ngrok-free.dev/"
 
@@ -22,10 +23,13 @@ object RetrofitClient {
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS) // 연결 타임아웃 (기본 10초 -> 30초)
-            .readTimeout(30, TimeUnit.SECONDS)    // 읽기 타임아웃 (데이터 받는 시간)
-            .writeTimeout(30, TimeUnit.SECONDS)   // 쓰기 타임아웃 (데이터 보내는 시간)
+            // 네트워크 연결 및 데이터 송수신 타임아웃 설정 (기본 10초 -> 30초로 연장)
+            .connectTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
             .addInterceptor(object : Interceptor {
+
+                // 모든 API 요청을 가로채서 헤더 설정 등 공통 로직 처리
                 override fun intercept(chain: Interceptor.Chain): OkHttpResponse {
                     var req = chain.request()
 
@@ -37,6 +41,7 @@ object RetrofitClient {
                         return chain.proceed(clean)
                     }
 
+                    // 저장된 토큰 불러오기
                     val token = TokenStore(appContext).getToken()
                     if (!token.isNullOrBlank()) {
                         req = req.newBuilder()
@@ -50,6 +55,7 @@ object RetrofitClient {
             .build()
     }
 
+    // Retrofit 인스턴스를 생성하여 ApiService 인터페이스 구현체 반환
     val instance: ApiService by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
