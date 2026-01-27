@@ -22,7 +22,7 @@
             android:layout_height="24dp"
             android:layout_marginStart="16dp"
             android:src="@drawable/chevron_left"
-            android:tint="#F6F7F8"
+            app:tint="#F6F7F8"
             android:contentDescription="@null"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"

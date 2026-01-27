@@ -15,7 +15,6 @@
         android:orientation="vertical"
         android:padding="12dp">
 
-        <!-- 앨범 이미지 -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -45,7 +44,6 @@
                 android:visibility="gone" />
         </FrameLayout>
 
-        <!-- 제목 -->
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="match_parent"
@@ -58,7 +56,6 @@
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <!-- 아티스트 -->
         <TextView
             android:id="@+id/tvArtist"
             android:layout_width="match_parent"

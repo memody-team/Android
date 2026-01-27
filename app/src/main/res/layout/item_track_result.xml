@@ -9,7 +9,6 @@
     android:paddingStart="14dp"
     android:paddingEnd="14dp">
 
-    <!-- 앨범 커버 -->
     <ImageView
         android:id="@+id/imgCover"
         android:layout_width="52dp"
@@ -22,7 +21,6 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"/>
 
-    <!-- 곡 제목 -->
     <TextView
         android:id="@+id/tvTitle"
         android:layout_width="0dp"
@@ -38,7 +36,6 @@
         app:layout_constraintTop_toTopOf="@id/imgCover"
         app:layout_constraintEnd_toStartOf="@id/btnPlay"/>
 
-    <!-- 아티스트 -->
     <TextView
         android:id="@+id/tvArtist"
         android:layout_width="0dp"
@@ -53,7 +50,6 @@
         app:layout_constraintTop_toBottomOf="@id/tvTitle"
         app:layout_constraintEnd_toStartOf="@id/btnPlay"/>
 
-    <!-- 재생 버튼 -->
     <ImageView
         android:id="@+id/btnPlay"
         android:layout_width="34dp"

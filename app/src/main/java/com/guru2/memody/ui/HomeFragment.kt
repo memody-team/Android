@@ -34,10 +34,13 @@ class HomeFragment : Fragment() {
     // 오늘의 추천 영역에서 사용하는 배너 어댑터
     private lateinit var todayBannerAdapter: TodayBannerAdapter
 
+    // 홈 최초 진입 시에만 로딩 오버레이를 보여주기 위한 플래그
+    private var isFirstLoad = true
+
     private val recommendLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == Activity.RESULT_OK) {
-                fetchHome()
+                fetchHome() // 추천 플로우 후 홈 데이터 재요청(이때는 로딩 오버레이 미표시)
             }
         }
 
@@ -82,7 +85,7 @@ class HomeFragment : Fragment() {
             }
         )
 
-        // 오늘의 추천 RecyclerView (가로 스크롤)
+        // 오늘의 추천 RecyclerView
         binding.rvToday.apply {
             layoutManager = LinearLayoutManager(
                 requireContext(),
@@ -101,9 +104,19 @@ class HomeFragment : Fragment() {
         fetchHome()
     }
 
+    private fun showLoading(show: Boolean) {
+        binding.loadingOverlay.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
     // 홈 화면 데이터 API 호출
     private fun fetchHome() {
         viewLifecycleOwner.lifecycleScope.launch {
+
+            // 최초 진입 시에만 로딩 오버레이 표시
+            if (isFirstLoad) {
+                showLoading(true)
+            }
+
             try {
                 val resp = RetrofitClient.instance.getHome()
                 Log.e("HOME", "code=${resp.code()} ok=${resp.isSuccessful}")
@@ -118,6 +131,11 @@ class HomeFragment : Fragment() {
 
             } catch (e: Exception) {
                 Log.e("HOME", "exception", e)
+            } finally {
+                if (isFirstLoad) {
+                    showLoading(false)
+                    isFirstLoad = false
+                }
             }
         }
     }
@@ -224,7 +242,7 @@ class HomeFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        // Fragment View 해제 시 binding null 처리 (메모리 누수 방지)
+        // Fragment View 해제 시 binding null 처리
         _binding = null
     }
 }
