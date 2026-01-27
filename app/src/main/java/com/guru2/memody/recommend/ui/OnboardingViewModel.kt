@@ -4,15 +4,12 @@ import androidx.lifecycle.ViewModel
 
 class OnboardingViewModel : ViewModel() {
 
-    // Moment(순간)
+    // 선택값은 중복 없이 관리하고, 순서는 의미 없어서 Set 사용
     val selectedMoments = mutableSetOf<String>()
 
-    // Mood(기분)
     val selectedMoods = mutableSetOf<String>()
 
-    // Artist(아티스트)
     val selectedArtists = mutableSetOf<String>()
 
-    // Genre(장르)
     val selectedGenres = mutableSetOf<String>()
 }

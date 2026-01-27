@@ -47,10 +47,12 @@ class SignupPasswordFragment : Fragment(R.layout.fragment_signup_password) {
 
         ivBack.setOnClickListener { findNavController().popBackStack() }
 
+        // 입력 필드별로 보기/숨김 토글을 분리해서 동작
         bindPasswordToggle(etPassword, ivTogglePw)
         bindPasswordToggle(etPasswordConfirm, ivTogglePwConfirm)
 
         fun validatePassword(pw: String): Boolean {
+            // 비밀번호 규칙: 8~13자 + 영문/숫자/특수문자 포함
             val lengthOk = pw.length in 8..13
             val hasLetter = pw.any { it.isLetter() }
             val hasDigit = pw.any { it.isDigit() }
@@ -76,6 +78,7 @@ class SignupPasswordFragment : Fragment(R.layout.fragment_signup_password) {
             val confirm = etPasswordConfirm.text?.toString().orEmpty()
             val match = confirm.isNotEmpty() && confirm == pw
 
+            // 확인 입력은 "불일치"일 때만 안내
             tvPwMatchError.visibility = if (confirm.isEmpty() || match) View.GONE else View.VISIBLE
             setNextEnabled(match)
         }
@@ -86,7 +89,7 @@ class SignupPasswordFragment : Fragment(R.layout.fragment_signup_password) {
         btnNext.setOnClickListener {
             if (!btnNext.isEnabled) return@setOnClickListener
 
-            // signup에 쓸 비번 저장 (SharedPreferences 절대 X)
+            // 다음 단계로 넘어갈 때만 저장 (임시 저장/로컬 영구 저장은 하지 않음)
             vm.password.value = etPassword.text?.toString().orEmpty()
 
             findNavController().navigate(R.id.action_password_to_onboarding)

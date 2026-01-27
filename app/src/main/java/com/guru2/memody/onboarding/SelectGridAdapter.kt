@@ -9,20 +9,15 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.guru2.memody.R
 
-/**
- * 온보딩 화면에서 아티스트 선택을 위한 그리드 어댑터
- * @param onSelectionChanged 선택된 아이템 개수 변경 시 콜백
- */
 class ArtistGridAdapter(
     private val onSelectionChanged: (selectedCount: Int) -> Unit
 ) : RecyclerView.Adapter<ArtistGridAdapter.VH>() {
 
     private val items = mutableListOf<ArtistItem>()
+
+    // 선택 상태는 position 대신 id 기준으로 관리
     private val selectedIds = linkedSetOf<String>()
 
-    /**
-     * 새로운 아티스트 리스트를 설정하고 상태를 초기화
-     */
     fun submit(list: List<ArtistItem>) {
         items.clear()
         items.addAll(list)
@@ -31,15 +26,10 @@ class ArtistGridAdapter(
         onSelectionChanged(selectedIds.size)
     }
 
-    /**
-     * 선택된 아티스트들의 고유 ID를 쉼표로 구분하여 반환
-     */
+    // 선택된 아티스트 id 목록을 서버 전달용 CSV로 반환
     fun getSelectedIdsCsv(): String = selectedIds.joinToString(",")
 
-    /**
-     * 선택된 아티스트들의 이름을 공백 없이(예: TaylorSwift) 쉼표로 구분하여 반환
-     * 백엔드 요구사항: 이름 내 모든 공백 제거
-     */
+    // 서버 요청 포맷: 선택된 name에서 공백 제거 후 CSV로 전송
     fun getSelectedNamesCsv(): String {
         val selectedSet = selectedIds.toSet()
         return items.filter { selectedSet.contains(it.id) }
@@ -67,7 +57,7 @@ class ArtistGridAdapter(
         fun bind(item: ArtistItem, isSelected: Boolean) {
             tvArtistName.text = item.name
 
-            // 아티스트 이미지 로딩 로직 (URL 우선, 없을 시 Resource 사용)
+            // 이미지가 없는 경우를 고려해 기본 리소스로 안전하게 처리
             when {
                 !item.imageUrl.isNullOrBlank() -> {
                     ivArtist.load(item.imageUrl) {
@@ -84,21 +74,15 @@ class ArtistGridAdapter(
                 }
             }
 
-            // 선택 상태에 따른 UI 업데이트
             updateSelectionUI(isSelected)
 
-            // 아이템 클릭 시 선택 상태 토글
+            // 클릭 시 선택 상태만 토글, 리스트 전체 갱신은 하지 않음
             itemView.setOnClickListener {
-                val currentId = item.id
-                val wasSelected = selectedIds.contains(currentId)
+                val id = item.id
+                val wasSelected = selectedIds.contains(id)
 
-                if (wasSelected) {
-                    selectedIds.remove(currentId)
-                } else {
-                    selectedIds.add(currentId)
-                }
+                if (wasSelected) selectedIds.remove(id) else selectedIds.add(id)
 
-                // 즉각적인 UI 반영을 위해 상태값 직접 전달
                 updateSelectionUI(!wasSelected)
                 onSelectionChanged(selectedIds.size)
             }

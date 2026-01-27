@@ -33,6 +33,7 @@ class ArtistSearchFragment : Fragment(R.layout.fragment_artist_search) {
         ivBack.setOnClickListener { findNavController().popBackStack() }
 
         adapter = ArtistSearchAdapter { selectedName ->
+            // 선택 결과는 이전 화면(ArtistFragment)으로만 돌려줌
             val nav = findNavController()
             nav.previousBackStackEntry?.savedStateHandle?.set(
                 ArtistFragment.KEY_SELECTED_ARTIST_NAME,
@@ -45,7 +46,7 @@ class ArtistSearchFragment : Fragment(R.layout.fragment_artist_search) {
         rv.adapter = adapter
         rv.visibility = View.VISIBLE
 
-        // 입력할 때마다 서버 호출
+        // 입력값은 서버 호출로 바로 연결, 디바운스로 호출 빈도만 제한
         etQuery.addTextChangedListener { editable ->
             val query = editable?.toString().orEmpty().trim()
 
@@ -53,6 +54,7 @@ class ArtistSearchFragment : Fragment(R.layout.fragment_artist_search) {
             searchJob = viewLifecycleOwner.lifecycleScope.launch {
                 delay(250)
 
+                // 공백/빈값이면 결과만 비움 (불필요한 요청 방지)
                 if (query.isBlank()) {
                     adapter.submit(emptyList())
                     return@launch
@@ -63,6 +65,7 @@ class ArtistSearchFragment : Fragment(R.layout.fragment_artist_search) {
         }
 
         ivClear.setOnClickListener {
+            // 입력/결과 상태를 같이 초기화
             etQuery.text?.clear()
             adapter.submit(emptyList())
         }
@@ -79,7 +82,7 @@ class ArtistSearchFragment : Fragment(R.layout.fragment_artist_search) {
                 return
             }
 
-            // 중복 제거 + 최대 9개
+            // 이름 기준 중복 제거 + 최대 9개만 노출
             val list = resp.body().orEmpty()
                 .distinctBy { it.artistName }
                 .take(9)
@@ -87,6 +90,7 @@ class ArtistSearchFragment : Fragment(R.layout.fragment_artist_search) {
             adapter.submit(list)
 
         } catch (e: Exception) {
+            // 네트워크/파싱 실패 시 화면은 빈 상태로 유지
             Log.e("ARTIST_SEARCH", "exception", e)
             adapter.submit(emptyList())
         }

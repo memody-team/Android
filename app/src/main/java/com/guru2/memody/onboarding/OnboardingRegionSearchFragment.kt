@@ -23,6 +23,7 @@ class OnboardingRegionSearchFragment : Fragment(R.layout.fragment_onboarding_reg
     private lateinit var adapter: RegionAdapter
     private var searchJob: Job? = null
 
+    // 온보딩 흐름(중첩 NavHost)에서도, 단독 화면에서도 동일하게 동작시키기 위한 분기
     private fun onboardingNav() =
         (parentFragment as? NavHostFragment)?.navController ?: findNavController()
 
@@ -41,6 +42,7 @@ class OnboardingRegionSearchFragment : Fragment(R.layout.fragment_onboarding_reg
         )
 
         adapter = RegionAdapter { selectedFullName ->
+            // 검색 화면은 결과만 반환, 적용/검증은 이전 화면에서 처리
             nav.previousBackStackEntry
                 ?.savedStateHandle
                 ?.set("selected_region", selectedFullName)
@@ -54,12 +56,14 @@ class OnboardingRegionSearchFragment : Fragment(R.layout.fragment_onboarding_reg
         fun runSearch(queryRaw: String) {
             val q = queryRaw.trim()
 
+            // 빈 입력은 서버 호출 없이 결과만 초기화
             if (q.isEmpty()) {
                 searchJob?.cancel()
                 adapter.submit(emptyList())
                 return
             }
 
+            // 빠른 입력 중에는 마지막 요청만 유효하게 유지
             searchJob?.cancel()
             searchJob = viewLifecycleOwner.lifecycleScope.launch {
                 delay(300)
@@ -68,13 +72,14 @@ class OnboardingRegionSearchFragment : Fragment(R.layout.fragment_onboarding_reg
                     val res = RetrofitClient.instance.searchRegion(q)
 
                     if (res.isSuccessful) {
-                        val list = res.body().orEmpty()
-                        adapter.submit(list)
+                        // 검색 결과는 서버 반환값을 그대로 노출
+                        adapter.submit(res.body().orEmpty())
                     } else {
                         adapter.submit(emptyList())
                     }
 
                 } catch (e: Exception) {
+                    // 검색 실패 시 빈 상태로 유지
                     adapter.submit(emptyList())
                 }
             }
@@ -83,6 +88,7 @@ class OnboardingRegionSearchFragment : Fragment(R.layout.fragment_onboarding_reg
         ivBack.setOnClickListener { nav.popBackStack() }
         ivClear.setOnClickListener { etQuery.setText("") }
 
+        // 검색 트리거는 runSearch로만 통일
         etQuery.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
                 runSearch(s?.toString().orEmpty())
@@ -91,6 +97,7 @@ class OnboardingRegionSearchFragment : Fragment(R.layout.fragment_onboarding_reg
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
 
+        // 초기 진입 시 빈 리스트 상태
         adapter.submit(emptyList())
     }
 

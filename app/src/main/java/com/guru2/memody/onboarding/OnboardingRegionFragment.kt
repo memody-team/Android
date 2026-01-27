@@ -32,7 +32,7 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
     private lateinit var etRegion: EditText
     private lateinit var btnNext: TextView
 
-    // 현재 위치 선택 시에만 좌표 저장
+    // 검색 선택은 좌표 없이 지역명만, 현재 위치 선택은 좌표까지 함께 전송
     private var selectedLat: Double? = null
     private var selectedLon: Double? = null
 
@@ -46,6 +46,7 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
                 (result[Manifest.permission.ACCESS_FINE_LOCATION] == true) ||
                         (result[Manifest.permission.ACCESS_COARSE_LOCATION] == true)
 
+            // 권한 승인된 경우에만 현재 위치 흐름으로 진입
             if (granted) fetchCurrentRegion()
         }
 
@@ -70,11 +71,13 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
             nav.navigate(R.id.action_region_to_search)
         }
 
+        // 지역 확정 전에는 진행 불가
         setCtaEnabled(false)
 
         ivBack.setOnClickListener { nav.popBackStack() }
         regionSearchBox.setOnClickListener { goSearch() }
 
+        // 지역 입력은 직접 타이핑하지 않고, 검색/현재위치로만 들어오게 고정
         etRegion.apply {
             isFocusable = false
             isFocusableInTouchMode = false
@@ -83,21 +86,20 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
             setOnFocusChangeListener { _, hasFocus -> if (hasFocus) goSearch() }
         }
 
-        // 검색 화면에서 선택한 지역 받기 (서버 기준 포맷)
+        // 검색에서 선택된 값은 지역명만 사용(좌표는 비움)
         nav.currentBackStackEntry
             ?.savedStateHandle
             ?.getLiveData<String>("selected_region")
             ?.observe(viewLifecycleOwner) { selected ->
                 etRegion.setText(selected)
 
-                // 검색으로 선택한 경우 좌표는 모름 → null
                 selectedLat = null
                 selectedLon = null
 
                 setCtaEnabled(selected.isNotBlank())
             }
 
-        // 현재 위치 기준
+        // 현재 위치는 권한 승인 후 역지오코딩으로 지역명을 채움
         btnCurrent.setOnClickListener {
             requestLocationPerms.launch(
                 arrayOf(
@@ -107,14 +109,13 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
             )
         }
 
-        // 다음 → PATCH /auth/region
         btnNext.setOnClickListener {
             if (!btnNext.isEnabled) return@setOnClickListener
 
             val regionFullName = etRegion.text?.toString().orEmpty().trim()
             if (regionFullName.isBlank()) return@setOnClickListener
 
-            // 도/시/구 필수 정책 강제
+            // 서버/추천 기준으로 도/시/구 형태를 강제(세종 예외)
             if (!hasDoSiGu(regionFullName)) {
                 Toast.makeText(
                     requireContext(),
@@ -134,6 +135,7 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
                 return@setOnClickListener
             }
 
+            // 요청 중 중복 탭 방지
             setCtaEnabled(false)
 
             lifecycleScope.launch {
@@ -152,6 +154,7 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
                     if (res.isSuccessful) {
                         nav.navigate(R.id.action_region_to_artist)
                     } else {
+                        // 서버 응답 코드는 사용자 안내 문구만 분기
                         when (res.code()) {
                             404 -> Toast.makeText(
                                 requireContext(),
@@ -183,8 +186,8 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
         }
     }
 
-    // 현재 위치 → 역지오코딩
     private fun fetchCurrentRegion() {
+        // 현재 위치 선택은 좌표를 함께 저장해서 서버에 그대로 전달
         fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
             .addOnSuccessListener { loc ->
                 if (loc == null) return@addOnSuccessListener
@@ -208,7 +211,7 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
                     btnNext.setBackgroundResource(bgEnabled)
                     btnNext.setTextColor(0xFFFFFFFF.toInt())
 
-                    // 도/시/구 안 맞으면 검색으로 유도
+                    // 현재 위치 결과가 정책을 못 맞추면 검색에서 확정하도록 유도
                     if (!hasDoSiGu(full)) {
                         Toast.makeText(
                             requireContext(),
@@ -223,7 +226,7 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
             }
     }
 
-    // 도 / 시 / 구 필수 검증
+    // 도/시/구 정책 검증(세종은 예외)
     private fun hasDoSiGu(region: String): Boolean {
         val r = region.trim()
 
@@ -248,14 +251,11 @@ class OnboardingRegionFragment : Fragment(R.layout.fragment_onboarding_region) {
                 val list = geocoder.getFromLocation(lat, lon, 1).orEmpty()
                 val a = list.firstOrNull() ?: return@withContext null
 
-                val province = a.adminArea           // 경기도
-                val city = a.locality                // 성남시
-                    ?: a.subAdminArea
-                val district = a.subLocality         // 분당구
-                    ?: a.subAdminArea
-                val dong = a.thoroughfare
-                    ?: a.subLocality
-                    ?: a.featureName
+                // 서버에 보내는 지역 문자열은 "도/광역시 + 시/구 + 동" 형태로 최대한 맞춤
+                val province = a.adminArea
+                val city = a.locality ?: a.subAdminArea
+                val district = a.subLocality ?: a.subAdminArea
+                val dong = a.thoroughfare ?: a.subLocality ?: a.featureName
 
                 listOfNotNull(province, city, district, dong)
                     .map { it.trim() }
