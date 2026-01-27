@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 
 class CommunityFragment : Fragment(R.layout.fragment_community) {
 
+    // 커뮤니티 프레그먼트가 들어갈 바인딩 변수 선언
     private var _binding: FragmentCommunityBinding? = null
     private val binding get() = _binding!!
 
@@ -25,17 +26,22 @@ class CommunityFragment : Fragment(R.layout.fragment_community) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentCommunityBinding.bind(view)
 
+        // 뒤로가기 버튼 클릭 리스너, 현재 프레그먼트 스택에서 제거, 지도로 복귀
         binding.btnBack.setOnClickListener {
             parentFragmentManager.popBackStack()
         }
 
+        // 리사이클러 뷰 설정
         binding.rvCommunity.layoutManager = LinearLayoutManager(requireContext())
-        binding.rvCommunity.setHasFixedSize(true)
+        binding.rvCommunity.setHasFixedSize(true) // 리사이클러뷰 성능 최적화
 
+        // 커뮤니티 초기 화면 생성
         fetchCommunityData()
     }
 
+    // 커뮤니티 데이터 로드 메서드
     private fun fetchCommunityData() {
+        // 프래그먼트의 수명주기에 맞춰 비동기 작업 수행 (뷰가 파괴되면 자동 취소됨)
         lifecycleScope.launch {
             try {
                 val response = RetrofitClient.instance.getCommunity()
@@ -43,10 +49,12 @@ class CommunityFragment : Fragment(R.layout.fragment_community) {
                 if (response.isSuccessful && response.body() != null) {
                     val communityList: List<CommunityDto> = response.body()!!
 
+                    // 어뎁터를 통해 커뮤니티 데이터 리스트 화면에 표시
                     if (communityList.isNotEmpty()) {
                         val adapter = CommunityAdapter(communityList)
                         binding.rvCommunity.adapter = adapter
                     } else {
+                        // 게시물이 0개일 경우 알림
                         Toast.makeText(requireContext(), "아직 게시물이 없습니다.", Toast.LENGTH_SHORT).show()
                     }
                 } else {
@@ -61,6 +69,8 @@ class CommunityFragment : Fragment(R.layout.fragment_community) {
         }
     }
 
+    // 화면 종료
+    // _binding을 null로 만들어 메모리 누수 방지
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
