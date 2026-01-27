@@ -32,6 +32,7 @@ class TrackDetailActivity : AppCompatActivity() {
 
         musicId = intent.getLongExtra("musicId", 0)
 
+        // 음악 id가 없을 때 토스트 메시지 출력
         if (musicId == 0L) {
             Toast.makeText(this, "잘못된 접근입니다.", Toast.LENGTH_SHORT).show()
             finish()
@@ -42,6 +43,7 @@ class TrackDetailActivity : AppCompatActivity() {
         fetchMusicDetail()
     }
 
+    // 버튼 리스너
     private fun initListeners() {
         binding.btnBack.setOnClickListener {
             finish()
@@ -52,6 +54,7 @@ class TrackDetailActivity : AppCompatActivity() {
         }
     }
 
+    // rest api 요청 메서드
     private fun fetchMusicDetail() {
         lifecycleScope.launch {
             try {
@@ -69,6 +72,7 @@ class TrackDetailActivity : AppCompatActivity() {
         }
     }
 
+    // 음악 정보 수신 후 화면 업데이트 메서드
     private fun updateUI(data: MusicDetailDto) {
         binding.tvTitle.text = data.title
 
@@ -95,6 +99,7 @@ class TrackDetailActivity : AppCompatActivity() {
         }
     }
 
+    // 음악 좋아요 토글
     private fun toggleLike() {
         lifecycleScope.launch {
             try {
@@ -114,6 +119,7 @@ class TrackDetailActivity : AppCompatActivity() {
         }
     }
 
+    // 좋아요 누를 시 이미지 변경 메서드
     private fun updateLikeIconUI() {
         val iconRes = if (isLiked) R.drawable.ic_fill else R.drawable.ic_unfill
 
@@ -121,6 +127,7 @@ class TrackDetailActivity : AppCompatActivity() {
 
     }
 
+    // 외부 링크 (스포티파이, 애플 뮤직) 연결 메서드
     private fun openUrl(url: String?) {
         if (!url.isNullOrBlank()) {
             try {

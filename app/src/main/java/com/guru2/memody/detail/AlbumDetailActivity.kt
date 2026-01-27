@@ -32,6 +32,7 @@ class AlbumDetailActivity : AppCompatActivity() {
         loadAlbumDetail()
     }
 
+    // 앨범 수록곡 보기 API 호출
     private fun loadAlbumDetail() {
         lifecycleScope.launch {
             try {
@@ -51,6 +52,7 @@ class AlbumDetailActivity : AppCompatActivity() {
 
     }
 
+    // 어댑터 연결
     private fun updateUI(data: AlbumDetailDto) {
         binding.tvAlbumTitle.text = data.albumName
         binding.tvAlbumArtist.text = data.artistName

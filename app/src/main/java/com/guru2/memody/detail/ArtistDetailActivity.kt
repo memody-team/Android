@@ -15,7 +15,6 @@ import kotlinx.coroutines.launch
 class ArtistDetailActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityArtistDetailBinding
-    private var currentArtistId: Long = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,6 +28,7 @@ class ArtistDetailActivity : AppCompatActivity() {
 
     }
 
+    // 아티스트 추천곡 API 호출
     private fun loadArtistDetail() {
         lifecycleScope.launch {
             try {
@@ -46,6 +46,7 @@ class ArtistDetailActivity : AppCompatActivity() {
         }
     }
 
+    // 어댑터에 연결
     private fun updateUI(data: ArtistRecommendDto) {
         binding.tvHeaderTitle.text = data.artistName
 

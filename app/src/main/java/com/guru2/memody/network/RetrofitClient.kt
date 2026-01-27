@@ -8,6 +8,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
 import java.util.concurrent.TimeUnit
+import com.guru2.memody.BuildConfig
 
 object RetrofitClient {
 
@@ -22,7 +23,7 @@ object RetrofitClient {
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            // 네트워크 연결 및 데이터 송수신 타임아웃 설정 (기본 10초 -> 30초로 연장)
+            // 네트워크 연결 및 데이터 송수신 타임아웃 설정 (기본 10초 -> 60초로 연장)
             .connectTimeout(60, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
