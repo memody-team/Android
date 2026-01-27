@@ -16,9 +16,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Memody">
 
-        <meta-data
-            android:name="com.naver.maps.map.CLIENT_ID"
-            android:value="mzbeqjrsqu"/>
 
         <!-- Google Maps API Key -->
         <meta-data

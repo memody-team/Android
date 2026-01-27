@@ -11,9 +11,8 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    // 백엔드 통신용 ngrok url
-    const val BASE_URL =
-        "https://nathalie-photospectroscopical-nonconnubially.ngrok-free.dev/"
+    // 백엔드 통신용 base url
+    const val BASE_URL = BuildConfig.SERVER_URL
 
     private lateinit var appContext: Context
 
