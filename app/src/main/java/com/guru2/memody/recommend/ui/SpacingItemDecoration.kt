@@ -13,9 +13,12 @@ class GridSpacingItemDecoration(
         val position = parent.getChildAdapterPosition(view)
         if (position == RecyclerView.NO_POSITION) return
 
+        // 열 기준으로 좌우 간격을 균등 분배
         val column = position % spanCount
         outRect.left = column * spacingPx / spanCount
         outRect.right = spacingPx - (column + 1) * spacingPx / spanCount
+
+        // 첫 줄 제외, 위쪽 간격만 추가
         if (position >= spanCount) outRect.top = spacingPx
     }
 }

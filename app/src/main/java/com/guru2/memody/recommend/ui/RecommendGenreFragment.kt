@@ -26,6 +26,7 @@ class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentHomeGenreBinding.bind(view)
 
+        // 이전 단계 선택값은 그대로 이어서 전달
         val momentEnum = arguments?.getString(RecommendArgs.KEY_MOMENT).orEmpty()
         val moodEnum = arguments?.getString(RecommendArgs.KEY_MOOD).orEmpty()
         val artists = arguments?.getStringArrayList(RecommendArgs.KEY_ARTISTS) ?: arrayListOf()
@@ -33,6 +34,7 @@ class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
         val nav = findNavController()
 
         fun setCtaEnabled(enabled: Boolean) {
+            // CTA 상태는 한 군데에서만 토글
             binding.btnDone.isEnabled = enabled
             binding.btnDone.isClickable = enabled
             binding.btnDone.isFocusable = enabled
@@ -40,10 +42,12 @@ class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
             binding.btnDone.setTextColor(if (enabled) 0xFFFFFFFF.toInt() else 0xFFAEB1C1.toInt())
         }
 
+        // 최소 선택 수 충족 전까지 진행 불가
         setCtaEnabled(false)
 
         binding.ivBack.setOnClickListener { nav.popBackStack() }
 
+        // 장르 카드는 3열 고정
         binding.rv.layoutManager = GridLayoutManager(requireContext(), 3)
         val h = resources.getDimensionPixelSize(R.dimen.grid_h)
         val v = resources.getDimensionPixelSize(R.dimen.grid_v)
@@ -52,18 +56,20 @@ class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
         }
 
         adapter = ArtistGridAdapter { selectedCount ->
+            // 장르는 2개 이상 선택해야 완료 버튼 활성화
             setCtaEnabled(selectedCount >= 2)
         }
         binding.rv.adapter = adapter
+
+        // 장르 목록은 서버 규격 id 기준으로 고정 제공
         adapter.submit(genreList)
 
         binding.btnDone.setOnClickListener {
             if (!binding.btnDone.isEnabled) return@setOnClickListener
 
-            // 선택된 장르 ID들을 리스트로 만들기
+            // 선택값은 csv 기반이라 여기서는 리스트로만 변환해 전달
             val selectedGenres = ArrayList(adapter.getSelectedIdsCsv().split(","))
 
-            // 모든 데이터를 Bundle에 담아 ResultFragment로 넘김
             val args = Bundle().apply {
                 putString(RecommendArgs.KEY_MOMENT, momentEnum)
                 putString(RecommendArgs.KEY_MOOD, moodEnum)
@@ -71,7 +77,6 @@ class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
                 putStringArrayList(RecommendArgs.KEY_GENRES, selectedGenres)
             }
 
-            // args를 함께 전달
             nav.navigate(R.id.action_genreFragment_to_resultFragment, args)
         }
     }
@@ -81,7 +86,7 @@ class RecommendGenreFragment : Fragment(R.layout.fragment_home_genre) {
         _binding = null
     }
 
-    // 서버 대문자 규격에 맞춤
+    // 서버 규격 id 기준
     private val genreList = listOf(
         ArtistItem("POP", "팝 (Pop)", imageRes = R.drawable.image4),
         ArtistItem("KPOP", "K-Pop", imageRes = R.drawable.image5),

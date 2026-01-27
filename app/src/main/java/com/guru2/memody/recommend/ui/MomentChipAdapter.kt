@@ -17,6 +17,7 @@ class MomentChipAdapter(
     private val onSelected: (String?) -> Unit
 ) : RecyclerView.Adapter<MomentChipAdapter.VH>() {
 
+    // 단일 선택만 허용 (재클릭 시 선택 해제)
     private var selectedPos = RecyclerView.NO_POSITION
 
     class VH(val binding: ItemChoiceChipBinding) : RecyclerView.ViewHolder(binding.root)
@@ -28,6 +29,7 @@ class MomentChipAdapter(
             false
         )
 
+        // 칩은 row 폭을 꽉 채우는 규칙으로 고정
         val lp = RecyclerView.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
@@ -38,7 +40,7 @@ class MomentChipAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        // 간격 8dp를 margin으로 강제 적용
+        // 그리드 간격은 ItemDecoration 대신 margin으로 통일 적용
         val col = position % spanCount
         val row = position / spanCount
 
@@ -52,6 +54,7 @@ class MomentChipAdapter(
         val chip = holder.binding.chipItem
         chip.text = items[position]
 
+        // 색상은 화면별 테마 차이를 위해 외부에서 주입
         if (chipBg != null) chip.chipBackgroundColor = chipBg
         if (chipText != null) chip.setTextColor(chipText)
 

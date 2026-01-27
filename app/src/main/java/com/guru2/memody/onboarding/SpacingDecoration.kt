@@ -13,6 +13,8 @@ class SpacingDecoration(private val spaceDp: Int) : RecyclerView.ItemDecoration(
         state: RecyclerView.State
     ) {
         val position = parent.getChildAdapterPosition(view)
+
+        // 첫 아이템은 제외하고 위쪽 간격만 적용
         if (position > 0) {
             outRect.top = spaceDp
         }

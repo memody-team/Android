@@ -15,6 +15,7 @@ class RecommendResultAdapter(
     private val onItemClick: (ResultTrackItem) -> Unit
 ) : RecyclerView.Adapter<RecommendResultAdapter.VH>() {
 
+    // 결과 아이템 뷰를 관리하는 ViewHolder
     inner class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val ivCover: ShapeableImageView = itemView.findViewById(R.id.ivCover)
         val tvTitle: TextView = itemView.findViewById(R.id.tvTitle)
@@ -30,6 +31,7 @@ class RecommendResultAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = items[position]
 
+        // 트랙 커버 이미지 로드 (실패 시 기본 이미지 사용)
         holder.ivCover.load(item.thumbnailUrl) {
             placeholder(R.drawable.dummy_cover_1)
             error(R.drawable.dummy_cover_1)
@@ -39,6 +41,7 @@ class RecommendResultAdapter(
         holder.tvTitle.text = item.title
         holder.tvArtist.text = item.artist
 
+        // 아이템 클릭 시 선택된 트랙 전달
         holder.itemView.setOnClickListener { onItemClick(item) }
     }
 

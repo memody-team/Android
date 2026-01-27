@@ -1,6 +1,7 @@
 package com.guru2.memody.network
 
 import android.content.Context
+import com.guru2.memody.BuildConfig
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response as OkHttpResponse

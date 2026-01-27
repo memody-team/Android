@@ -27,12 +27,13 @@ import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment() {
 
+    // ViewBinding
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
 
+    // 오늘의 추천 영역에서 사용하는 배너 어댑터
     private lateinit var todayBannerAdapter: TodayBannerAdapter
 
-    // 추천 플로우(Activity) 종료 후, 추천 완료 시에만 홈 상태를 최신화하기 위한 결과 기반 갱신
     private val recommendLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == Activity.RESULT_OK) {
@@ -45,6 +46,7 @@ class HomeFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
+        // Fragment ViewBinding 초기화
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         return binding.root
     }
@@ -52,21 +54,26 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        // 오늘의 추천 섹션 기본 숨김
         binding.sectionToday.visibility = View.GONE
 
+        // 검색 화면 이동
         binding.imgSearch.setOnClickListener {
             startActivity(Intent(requireContext(), MusicSearchActivity::class.java))
         }
 
+        // 최근 들은 음악 전체 보기
         binding.imgRecentChevron.setOnClickListener {
             startActivity(Intent(requireContext(), RecentMusicActivity::class.java))
         }
 
+        // 아티스트 상세 화면 이동
         binding.imgArtistChevron.setOnClickListener {
             val intent = Intent(context, ArtistDetailActivity::class.java)
             startActivity(intent)
         }
 
+        // 오늘의 추천이 없을 때 보여줄 배너 어댑터
         todayBannerAdapter = TodayBannerAdapter(
             onClickGo = {
                 recommendLauncher.launch(
@@ -75,6 +82,7 @@ class HomeFragment : Fragment() {
             }
         )
 
+        // 오늘의 추천 RecyclerView (가로 스크롤)
         binding.rvToday.apply {
             layoutManager = LinearLayoutManager(
                 requireContext(),
@@ -84,15 +92,16 @@ class HomeFragment : Fragment() {
             isNestedScrollingEnabled = false
         }
 
-        // 초기 빈 리스트 세팅
+        // 초기 상태: 빈 리스트로 RecyclerView 세팅
         setupHorizontal(binding.rvRecent, emptyList()) { }
         setupHorizontal(binding.rvAlbum, emptyList()) { }
         setupHorizontal(binding.rvArtist, emptyList()) { }
 
-        // 데이터 로드
+        // 홈 데이터 로드
         fetchHome()
     }
 
+    // 홈 화면 데이터 API 호출
     private fun fetchHome() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -113,16 +122,19 @@ class HomeFragment : Fragment() {
         }
     }
 
+    // 서버에서 받은 HomeDto 데이터를 UI에 바인딩
     private fun bindHome(home: HomeDto) {
         val todayList = home.todayRecommends.orEmpty()
         Log.e("HOME", "todayRecommends size=${todayList.size}")
 
-        // 오늘의 추천곡
+        // 오늘의 추천곡 영역
         if (todayList.isEmpty()) {
+            // 추천 데이터가 없을 경우: 배너 노출
             binding.sectionToday.visibility = View.VISIBLE
             binding.tvTodayTitle.visibility = View.GONE
             binding.rvToday.adapter = todayBannerAdapter
         } else {
+            // 추천 데이터가 있을 경우: 음악 리스트 노출
             binding.sectionToday.visibility = View.VISIBLE
             binding.tvTodayTitle.visibility = View.VISIBLE
 
@@ -167,9 +179,10 @@ class HomeFragment : Fragment() {
             openAlbumDetail(item.musicId)
         }
 
+        // 추천 아티스트 이름 표시
         binding.tvArtistName.text = home.artistName
 
-        // 아티스트 추천
+        // 아티스트 추천 음악
         val artistItems = home.artistRecommends.orEmpty().map {
             HomeMusicItem(
                 musicId = it.musicId.toLong(),
@@ -183,30 +196,35 @@ class HomeFragment : Fragment() {
         }
     }
 
+    // 트랙 상세 화면 이동
     private fun openTrackDetail(musicId: Long) {
         val intent = Intent(requireContext(), TrackDetailActivity::class.java)
         intent.putExtra("musicId", musicId)
         startActivity(intent)
     }
 
+    // 앨범 상세 화면 이동
     private fun openAlbumDetail(albumId: Long) {
         val intent = Intent(requireContext(), AlbumDetailActivity::class.java)
         intent.putExtra("albumId", albumId)
         startActivity(intent)
     }
 
+    // 가로 RecyclerView 공통 세팅 함수
     private fun setupHorizontal(
         rv: RecyclerView,
         list: List<HomeMusicItem>,
         onClickItem: (HomeMusicItem) -> Unit
     ) {
-        rv.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        rv.layoutManager =
+            LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         rv.adapter = HomeMusicAdapter(list, onClickItem)
         rv.isNestedScrollingEnabled = false
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        // Fragment View 해제 시 binding null 처리 (메모리 누수 방지)
         _binding = null
     }
 }
