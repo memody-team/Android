@@ -40,7 +40,7 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
 
         val nav = (parentFragment as NavHostFragment).navController
 
-        // 길이 제한
+        // 입력 제한
         et.filters = arrayOf(InputFilter.LengthFilter(8))
 
         fun setCtaEnabled(enabled: Boolean) {
@@ -62,11 +62,11 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
             val s = raw.trim()
             if (s.isEmpty()) return false
             if (s.length > 8) return false
-            // 한글/영문만
+            // 한글/영문만 허용(중복확인 호출 전 로컬에서 차단)
             return s.matches(Regex("^[\\uAC00-\\uD7A3a-zA-Z]+$"))
         }
 
-        // 초기 상태
+        // 진입 시에는 검증 전 상태(CTA 잠금 + 에러 숨김)로 고정
         hideError()
         setCtaEnabled(false)
 
@@ -76,20 +76,19 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
             override fun afterTextChanged(s: Editable?) {
                 val nickname = s?.toString().orEmpty().trim()
 
-                // 입력 바뀌면 일단 비활성
+                // 입력이 바뀌면 사용 가능 판정은 즉시 폐기
                 nicknameAvailable = false
                 setCtaEnabled(false)
 
-                // 이전 요청 취소(디바운스)
+                // 타이핑 중 호출은 마지막 입력만 유효하게 처리(이전 요청은 취소)
                 lastCheckJob?.cancel()
 
-                // 빈값
                 if (nickname.isEmpty()) {
                     hideError()
                     return
                 }
 
-                // 형식 오류
+                // 형식이 맞는 경우에만 서버 확인으로 넘어감
                 if (!isValidNickname(nickname)) {
                     showError("한글, 영어로만 8글자까지 입력이 가능해요")
                     return
@@ -97,7 +96,7 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
 
                 hideError()
 
-                // 닉네임 중복 확인 API 호출
+                // 멈춘 시점의 값만 확인
                 lastCheckJob = viewLifecycleOwner.lifecycleScope.launch {
                     delay(300)
 
@@ -105,7 +104,7 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
                         val res = RetrofitClient.instance.checkNickname(nickname)
 
                         if (res.isSuccessful) {
-                            val available = (res.body() == true) // true=사용 가능
+                            val available = (res.body() == true) // true = 사용 가능
                             nicknameAvailable = available
 
                             if (available) {
@@ -116,11 +115,13 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
                                 setCtaEnabled(false)
                             }
                         } else {
+                            // 응답 자체가 실패면 진행을 막고 메시지만 통일
                             showError("닉네임 확인에 실패했어요")
                             setCtaEnabled(false)
                         }
 
                     } catch (e: Exception) {
+                        // 네트워크/예외는 상세 분기보다 사용자 메시지를 단순화
                         showError("네트워크 오류가 발생했어요")
                         setCtaEnabled(false)
                     }
@@ -132,39 +133,42 @@ class OnboardingNicknameFragment : Fragment(R.layout.fragment_onboarding_nicknam
         })
 
         btnNext.setOnClickListener {
+            // CTA는 중복확인 통과가 전제
             if (!btnNext.isEnabled || !nicknameAvailable) return@setOnClickListener
 
             val nickname = et.text?.toString().orEmpty().trim()
+            vm.nickname.value = nickname
 
-            vm.nickname.value = nickname            // 닉네임 저장
-
-            // signup에서 저장한 값은 savedStateHandle이 아니라 ViewModel에서 꺼내야 함
+            // 온보딩 값 전달은 ViewModel로 통일
             val email = vm.email.value.orEmpty().trim()
             val password = vm.password.value.orEmpty()
 
-
+            // 가입 요청 전제값이 없으면 진행하지 않음
             if (email.isBlank() || password.isBlank()) {
                 setCtaEnabled(false)
                 hideError()
                 return@setOnClickListener
             }
 
-            // 중복 클릭 방지
+            // 가입 요청은 중복 탭을 먼저 차단하고 처리
             setCtaEnabled(false)
 
             lifecycleScope.launch {
                 try {
+                    // 닉네임 검증 통과 후에만 가입 호출
                     val res = RetrofitClient.instance.signup(SignupRequest(email, password, nickname))
 
                     if (res.isSuccessful) {
                         val userId = res.body()?.userId
                         if (userId != null) {
+                            // 온보딩 완료 후 식별에 필요한 최소 값만 저장
                             SessionStore.saveUserId(requireContext(), userId)
                             nav.navigate(R.id.action_nickname_to_region)
                             return@launch
                         }
                     }
 
+                    // 실패 시에는 CTA를 다시 열어 재시도 가능하게 둠
                     showError("회원가입에 실패했어요")
                     setCtaEnabled(true)
 

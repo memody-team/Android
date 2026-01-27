@@ -48,18 +48,18 @@ class SignupEmailFragment : Fragment(R.layout.fragment_signup_email) {
             return android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
         }
 
-        // 초기
+        // 다음 버튼은 "형식 통과 + 중복확인 통과" 이후에만 활성화
         hideHint()
         setNextEnabled(false)
 
+        // 회원가입 플로우 시작 지점이라 뒤로가기는 종료 처리
         ivBack.setOnClickListener { requireActivity().finish() }
 
-        // 이메일이 바뀌면 "중복확인 다시"가 기본
+        // 이메일이 바뀌면 기존 중복확인 결과는 무효 처리
         etEmail.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                // 입력이 바뀌는 순간: 이전 중복확인 결과 무효
-                vm.email.value = ""      //기존 저장값 무효화
+                vm.email.value = "" // 검증 통과한 값만 유지
                 hideHint()
                 setNextEnabled(false)
             }
@@ -82,8 +82,9 @@ class SignupEmailFragment : Fragment(R.layout.fragment_signup_email) {
                     if (res.isSuccessful) {
                         val canUse = res.body() == true
                         if (canUse) {
+                            // 중복확인 통과한 이메일만 다음 단계로 전달
                             showHint("사용 가능한 이메일입니다")
-                            vm.email.value = email     // 사용 가능일 때만 저장
+                            vm.email.value = email
                             setNextEnabled(true)
                         } else {
                             showHint("이미 사용 중인 이메일입니다")
@@ -96,6 +97,7 @@ class SignupEmailFragment : Fragment(R.layout.fragment_signup_email) {
                         setNextEnabled(false)
                     }
                 } catch (e: Exception) {
+                    // 네트워크 실패 시에도 저장값은 비움
                     showHint("네트워크 오류가 발생했어요")
                     vm.email.value = ""
                     setNextEnabled(false)

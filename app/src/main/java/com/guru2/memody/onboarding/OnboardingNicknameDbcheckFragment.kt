@@ -44,15 +44,16 @@ class OnboardingNicknameDupcheckFragment
 
         ivBack.setOnClickListener { nav.popBackStack() }
 
+        // 이전 단계에서 입력된 닉네임을 검증하
         val nickname = vm.nickname.value.orEmpty().trim()
         etNickname.setText(nickname)
         etNickname.isEnabled = false
 
-        // 초기엔 비활성
+        // 중복 확인이 완료되기 전에는 CTA를 열지 않음
         setCtaEnabled(false)
         hideError()
 
-        // 서버 중복확인 요청
+        // 진입 시 1회 중복 확인 요청: 성공일 때만 다음 단계로 진행
         viewLifecycleOwner.lifecycleScope.launch {
             if (nickname.isBlank()) {
                 showError("닉네임을 다시 입력해주세요")
@@ -74,13 +75,13 @@ class OnboardingNicknameDupcheckFragment
                 return@launch
             }
 
-            val canUse = resp.body() == true  // true=사용 가능, false=중복
+            val canUse = resp.body() == true  // 서버 응답
             if (canUse) {
                 hideError()
-                setCtaEnabled(true)
+                setCtaEnabled(true)                 // true = 사용 가능
             } else {
                 showError("이미 존재하는 닉네임이에요")
-                setCtaEnabled(false)
+                setCtaEnabled(false)                // false=중복
             }
         }
 

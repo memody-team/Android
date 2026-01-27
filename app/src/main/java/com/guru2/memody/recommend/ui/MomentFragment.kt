@@ -13,13 +13,14 @@ import com.guru2.memody.R
 
 class MomentFragment : Fragment(R.layout.fragment_home_moment) {
 
+    // UI 표시용 텍스트 목록
     private val moments = listOf(
         "출근 중", "등교 중", "산책 중",
         "운동 중", "쉬는 시간", "잠들기 전",
         "공부 중"
     )
 
-    // 표시 텍스트 → 서버 명세 enum
+    // UI 텍스트는 변경될 수 있어서, 서버 전달값은 매핑으로 고정 관리
     private val momentMap = mapOf(
         "출근 중" to "COMMUTING_TO_WORK",
         "등교 중" to "COMMUTING_TO_SCHOOL",
@@ -37,15 +38,19 @@ class MomentFragment : Fragment(R.layout.fragment_home_moment) {
         val btnNext = view.findViewById<TextView>(R.id.btnNext)
         val chipGroup = view.findViewById<ChipGroup>(R.id.chipGroup)
 
+        // 선택 전에는 진행 불가
         setNextEnabled(btnNext, false)
 
+        // 첫 단계 화면이라 뒤로가기 시 플로우 종료 처리
         ivBack.setOnClickListener { requireActivity().finish() }
 
+        // 단일 선택만 허용, 재클릭 시 해제 가능
         chipGroup.isSingleSelection = true
         chipGroup.isSelectionRequired = false
         chipGroup.clearCheck()
         chipGroup.removeAllViews()
 
+        // 칩 색상 규칙은 selector 리소스로 통일
         val chipBg = ContextCompat.getColorStateList(requireContext(), R.color.chip_bg_selector)
         val chipText = ContextCompat.getColorStateList(requireContext(), R.color.chip_text_selector)
 
@@ -57,6 +62,7 @@ class MomentFragment : Fragment(R.layout.fragment_home_moment) {
                 isCheckedIconVisible = false
                 chipBackgroundColor = chipBg
                 setTextColor(chipText)
+
                 chipStartPadding = resources.getDimension(R.dimen.chip_padding_16)
                 chipEndPadding = resources.getDimension(R.dimen.chip_padding_16)
                 minHeight = resources.getDimensionPixelSize(R.dimen.chip_height_44)
@@ -65,6 +71,7 @@ class MomentFragment : Fragment(R.layout.fragment_home_moment) {
             chipGroup.addView(chip)
         }
 
+        // 선택 여부만 보고 CTA 상태를 토글
         chipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
             setNextEnabled(btnNext, checkedIds.isNotEmpty())
         }
@@ -73,6 +80,7 @@ class MomentFragment : Fragment(R.layout.fragment_home_moment) {
             val checkedId = chipGroup.checkedChipId
             if (checkedId == View.NO_ID) return@setOnClickListener
 
+            // 서버로는 enum만 전달
             val selectedText = chipGroup.findViewById<Chip>(checkedId).text?.toString().orEmpty()
             val momentEnum = momentMap[selectedText].orEmpty()
             if (momentEnum.isBlank()) return@setOnClickListener
@@ -85,6 +93,7 @@ class MomentFragment : Fragment(R.layout.fragment_home_moment) {
     }
 
     private fun setNextEnabled(btn: TextView, enabled: Boolean) {
+        // CTA 상태는 한 함수로만 관리
         btn.isEnabled = enabled
         btn.isClickable = enabled
         btn.isFocusable = enabled

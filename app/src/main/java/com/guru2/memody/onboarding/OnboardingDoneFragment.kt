@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.NavHostFragment
 import com.guru2.memody.R
+import com.guru2.memody.login.LoginActivity
 import com.guru2.memody.util.SessionStore
 
 class OnboardingDoneFragment : Fragment(R.layout.fragment_onboarding_done) {
@@ -25,44 +26,27 @@ class OnboardingDoneFragment : Fragment(R.layout.fragment_onboarding_done) {
 
         ivBack.setOnClickListener { nav.popBackStack() }
 
-        // 닉네임을 영어/한글
+        // 닉네임(한/영) 문구
         vm.nickname.observe(viewLifecycleOwner) { nickname ->
-            if (!nickname.isNullOrBlank()) {
-                tvHello.text = "반가워요 ${nickname}님!\nMeMody를 시작해볼까요?"
+            tvHello.text = if (!nickname.isNullOrBlank()) {
+                "반가워요 ${nickname}님!\nMeMody를 시작해볼까요?"
             } else {
-                tvHello.text = "반가워요!\nMeMody를 시작해볼까요?"
+                "반가워요!\nMeMody를 시작해볼까요?"
             }
         }
 
-
         btnStart.setOnClickListener {
-            // 온보딩 완료 플래그 저장
+            // 온보딩 완료 상태 저장 (재진입 시 온보딩을 건너뛰기 위함)
             SessionStore.setOnboardingDone(requireContext(), true)
 
-            // 홈 대신 로그인 화면으로 이동
-            val intent = Intent(requireContext(), com.guru2.memody.login.LoginActivity::class.java).apply {
-                // 이전의 온보딩/회원가입 화면 기록을 모두 지우고 로그인 화면을 첫 화면으로 만들기
+            // 온보딩 흐름을 종료하고 로그인 화면을 루트로 설정
+            val intent = Intent(requireContext(), LoginActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             }
             startActivity(intent)
 
-            // 현재 온보딩 액티비티를 완전히 종료
+            // 현재 온보딩 액티비티 종료
             requireActivity().finish()
         }
-
-
-//        btnStart.setOnClickListener {
-//            // 온보딩 완료 플래그 저장
-//            SessionStore.setOnboardingDone(requireContext(), true)
-//
-//            // 홈 화면(MainActivity)으로 이동하며 이전 기록 삭제
-//            val intent = Intent(requireContext(), com.guru2.memody.ui.HomeActivity::class.java).apply {
-//                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-//            }
-//            startActivity(intent)
-//
-//            // 현재 온보딩 액티비티 종료
-//            requireActivity().finish()
-//        }
     }
 }
