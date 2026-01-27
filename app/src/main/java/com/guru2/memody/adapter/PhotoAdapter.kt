@@ -46,13 +46,13 @@ class PhotoAdapter(
         }
     }
 
-    // ★ 어떤 뷰 타입을 보여줄지 결정하는 로직
+
     override fun getItemViewType(position: Int): Int {
         return when {
-            position == 0 -> TYPE_ALBUM // 첫 번째는 무조건 앨범 커버
+            position == 0 -> TYPE_ALBUM // 앨범 커버
             // 사진 개수가 5개 미만이고, 마지막 위치라면 -> 추가 버튼
             userPhotos.size < 5 && position == itemCount - 1 -> TYPE_ADD_BUTTON
-            else -> TYPE_USER_PHOTO // 나머지는 유저 사진
+            else -> TYPE_USER_PHOTO // 유저 사진
         }
     }
 

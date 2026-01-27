@@ -33,6 +33,7 @@ class MyRecordAdapter(
     inner class RecordViewHolder(private val binding: ItemLibraryRecordBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
+            // 데이터 바인딩
         fun bind(item: MyRecordResponseDto) {
 
             binding.tvTitle.text = item.title
@@ -62,12 +63,12 @@ class MyRecordAdapter(
                 popup.show()
             }
 
-            // 4. 스포티파이 버튼 클릭 -> 링크 이동
+            // 스포티파이 버튼 클릭 -> 링크 이동
             binding.btnSpotify.setOnClickListener {
                 openUrl(item.spotifyUrl)
             }
 
-            // 5. 애플뮤직 버튼 클릭 -> 링크 이동
+            // 애플뮤직 버튼 클릭 -> 링크 이동
             binding.btnItunes.setOnClickListener {
                 openUrl(item.itunesUrl)
             }

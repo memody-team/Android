@@ -27,12 +27,10 @@ class PinUserAdapter(
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(item: RecordDto) {
-            // ★ 수정됨: item.nickname -> item.userName
             binding.tvUserName.text = "${item.userName} · ${item.regionName}"
 
             binding.tvComment.text = item.content
 
-            // ★ 수정됨: item.createdAt -> item.creationDate
             binding.tvDate.text = item.creationDate
 
             // 프로필 아이콘 (첫 글자)

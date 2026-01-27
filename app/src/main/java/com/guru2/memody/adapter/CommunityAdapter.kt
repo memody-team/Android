@@ -15,17 +15,17 @@ class CommunityAdapter(private val userList: List<CommunityDto>) :
         fun bind(user: CommunityDto) {
             val safeNickname = user.nickname ?: "알 수 없음"
 
-            // 2. 텍스트 설정
+            // 텍스트 설정
             binding.tvNickname.text = safeNickname
 
-            // 3. 프로필 이니셜 (비어있으면 ? 표시)
+            // 프로필 이니셜 (비어있으면 ? 표시)
             binding.tvProfileInitial.text = if (safeNickname.isNotEmpty()) {
                 safeNickname.first().toString()
             } else {
                 "?"
             }
 
-            // 4. 리사이클러뷰 연결 (가로 스크롤)
+            // 리사이클러뷰 연결
             // records가 null일 수도 있으니 안전하게 빈 리스트 처리
             val safeRecords = user.records ?: emptyList()
 
@@ -33,7 +33,7 @@ class CommunityAdapter(private val userList: List<CommunityDto>) :
 
             binding.rvUserRecords.apply {
                 adapter = recordAdapter
-                // ★ 가로 스크롤 필수 설정
+                //가로 스크롤 설정
                 layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
                 setRecycledViewPool(RecyclerView.RecycledViewPool()) // 성능 최적화
             }
