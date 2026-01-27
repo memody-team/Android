@@ -26,7 +26,6 @@ class OtherPinAdapter(
             binding.tvTitle.text = pin.trackTitle
             binding.tvArtist.text = pin.artistName
 
-            // 🔥 tvMemo가 없다면 이것도 터질 수 있음 (xml에 있어야 함)
             binding.tvMemo.text = pin.memo
 
             // 앨범 커버

@@ -30,7 +30,7 @@ class TrackListAdapter(
         holder.binding.tvSong.text = item.title
         holder.binding.tvArtist.text = item.artist
 
-        // 날짜 화면에서만 쓰던 tag는 여기서는 숨김 처리
+        // tag 숨김 처리
         holder.binding.tvTag.text = ""
         holder.binding.tvTag.visibility = View.GONE
 
