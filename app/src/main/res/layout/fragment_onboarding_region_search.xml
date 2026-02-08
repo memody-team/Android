@@ -15,7 +15,7 @@
         android:layout_marginTop="50dp"
         android:contentDescription="@null"
         android:src="@drawable/chevron_left"
-        android:tint="#F6F7F8"
+        app:tint="#F6F7F8"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 

@@ -7,18 +7,16 @@
     android:background="#111217"
     android:padding="20dp">
 
-    <!-- 뒤로가기 -->
     <ImageView
         android:id="@+id/btnBack"
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:src="@drawable/ic_chevron_right"
         android:rotation="180"
-        android:tint="#FFFFFF"
+        app:tint="#FFFFFF"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"/>
 
-    <!-- 타이틀 -->
     <TextView
         android:id="@+id/tvTitle"
         android:layout_width="0dp"
@@ -33,7 +31,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
 
-    <!-- 리스트 -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvRecentList"
         android:layout_width="0dp"

@@ -4,9 +4,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111217">
+    android:background="#1B1C23">
 
-    <!-- 상단 바 -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/topBar"
         android:layout_width="0dp"
@@ -23,7 +22,7 @@
             android:layout_height="22dp"
             android:layout_marginEnd="16dp"
             android:src="@drawable/ic_search"
-            android:tint="#FFFFFF"
+            app:tint="#FFFFFF"
             app:layout_constraintEnd_toStartOf="@id/imgProfile"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"/>
@@ -33,14 +32,13 @@
             android:layout_width="28dp"
             android:layout_height="28dp"
             android:src="@drawable/ic_profile"
-            android:tint="#FFFFFF"
+            app:tint="#FFFFFF"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"/>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- 스크롤 영역 -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollHome"
         android:layout_width="0dp"
@@ -85,7 +83,6 @@
                     android:nestedScrollingEnabled="false"/>
             </LinearLayout>
 
-            <!-- 최근 저장한 곡 -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/layoutRecentHeader"
                 android:layout_width="match_parent"
@@ -99,8 +96,10 @@
                     android:layout_height="wrap_content"
                     android:text="최근 저장한 곡"
                     android:textColor="#FFFFFF"
-                    android:textStyle="bold"
-                    android:textSize="18sp"
+                    android:textSize="20dp"
+                    android:fontFamily="@font/pretendard"
+                    android:letterSpacing="-0.04"
+                    android:includeFontPadding="false"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintBottom_toBottomOf="parent"/>
@@ -110,8 +109,7 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="#FFFFFF"
-                    android:alpha="1"
+                    app:tint="#FFFFFF"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintBottom_toBottomOf="parent"/>
@@ -124,15 +122,16 @@
                 android:overScrollMode="never"
                 android:nestedScrollingEnabled="false"/>
 
-            <!-- 이런 앨범은 어때요? -->
             <TextView
                 android:id="@+id/tvAlbumTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="이런 앨범은 어때요?"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:textSize="18sp"
+                android:textColor="#F6F7F8"
+                android:textSize="20dp"
+                android:fontFamily="@font/pretendard"
+                android:letterSpacing="-0.04"
+                android:includeFontPadding="false"
                 android:layout_marginTop="22dp"
                 android:layout_marginBottom="10dp"/>
 
@@ -143,7 +142,6 @@
                 android:overScrollMode="never"
                 android:nestedScrollingEnabled="false"/>
 
-            <!-- 아티스트 섹션 -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/sectionArtist"
                 android:layout_width="match_parent"
@@ -156,16 +154,16 @@
                     android:layout_width="26dp"
                     android:layout_height="26dp"
                     android:src="@drawable/ic_profile"
-                    android:tint="#FFFFFF"
+                    app:tint="#FFFFFF"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintBottom_toBottomOf="parent"/>
 
+                <!--서버에서 내려온 artistName 표시-->
                 <TextView
                     android:id="@+id/tvArtistName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="제니"
                     android:textColor="#FFFFFF"
                     android:textStyle="bold"
                     android:textSize="16sp"
@@ -179,8 +177,7 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="#FFFFFF"
-                    android:alpha="1"
+                    app:tint="#FFFFFF"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintBottom_toBottomOf="parent"/>
@@ -194,7 +191,26 @@
                 android:nestedScrollingEnabled="false"/>
 
         </LinearLayout>
-
     </androidx.core.widget.NestedScrollView>
+
+    <!-- 로딩 오버레이 -->
+    <FrameLayout
+        android:id="@+id/loadingOverlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="#66000000"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <ProgressBar
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"/>
+    </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

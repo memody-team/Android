@@ -14,7 +14,7 @@
         android:layout_width="22dp"
         android:layout_height="22dp"
         android:src="@drawable/sign_plus"
-        android:tint="#AEB1C1"
+        app:tint="#AEB1C1"
         android:contentDescription="@null"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
